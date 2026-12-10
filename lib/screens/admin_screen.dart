@@ -14,10 +14,10 @@ class AdminScreen extends StatelessWidget {
     }
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (BuildContext ctx) => AlertDialog(
         title: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
         content: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(path), fit: BoxFit.contain)),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('ዝጋ'))],
+        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('ዝጋ'))],
       ),
     );
   }
@@ -27,7 +27,7 @@ class AdminScreen extends StatelessWidget {
     final amountCtrl = TextEditingController();
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (BuildContext ctx) => AlertDialog(
         title: const Text('አዲስ ወጪ መመዝገቢያ'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -38,7 +38,7 @@ class AdminScreen extends StatelessWidget {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('ሰርዝ')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('ሰርዝ')),
           ElevatedButton(
             onPressed: () {
               final amt = double.tryParse(amountCtrl.text) ?? 0.0;
@@ -50,7 +50,7 @@ class AdminScreen extends StatelessWidget {
                   spentBy: provider.currentUser?.fullNameAm ?? 'Admin',
                   date: DateTime.now().toString().split(' ')[0],
                 ));
-                Navigator.pop(context);
+                Navigator.of(ctx).pop();
               }
             },
             child: const Text('መዝግብ'),
@@ -89,7 +89,7 @@ class AdminScreen extends StatelessWidget {
                 : ListView.builder(
                     padding: const EdgeInsets.all(10),
                     itemCount: pendingMembers.length,
-                    itemBuilder: (_, i) {
+                    itemBuilder: (BuildContext ctx, int i) {
                       final m = pendingMembers[i];
                       return Card(
                         margin: const EdgeInsets.only(bottom: 10),
@@ -150,7 +150,7 @@ class AdminScreen extends StatelessWidget {
                 : ListView.builder(
                     padding: const EdgeInsets.all(10),
                     itemCount: pendingPayments.length,
-                    itemBuilder: (_, i) {
+                    itemBuilder: (BuildContext ctx, int i) {
                       final p = pendingPayments[i];
                       return Card(
                         margin: const EdgeInsets.only(bottom: 10),
@@ -189,9 +189,9 @@ class AdminScreen extends StatelessWidget {
                 : ListView.builder(
                     padding: const EdgeInsets.all(10),
                     itemCount: pendingLoans.length,
-                    itemBuilder: (_, i) {
-                      final l = pendingLoans[i];
-                      return Card(
+                    itemBuilder: (BuildContext ctx, int i) {
+final l = pendingLoans[i];
+return Card(
 child: ListTile(
 title: Text('${l.memberName} - ${l.amount.toStringAsFixed(2)} ብር'),
 subtitle: Text('ወራት: ${l.months} | ዋስ: ${l.guarantorId} | ተመላሽ: ${l.totalReturn.toStringAsFixed(2)}'),
@@ -202,7 +202,7 @@ trailing: ElevatedButton(onPressed: () => provider.approveLoan(l.id), child: con
 ),
 Scaffold(
 floatingActionButton: FloatingActionButton(
-onPressed: () => showAddExpenseDialog(context, provider),
+onPressed: () => _showAddExpenseDialog(context, provider),
 child: const Icon(Icons.add),
 ),
 body: provider.expenses.isEmpty
@@ -210,7 +210,7 @@ body: provider.expenses.isEmpty
 : ListView.builder(
 padding: const EdgeInsets.all(10),
 itemCount: provider.expenses.length,
-itemBuilder: (, i) {
+itemBuilder: (BuildContext ctx, int i) {
 final e = provider.expenses[i];
 return Card(
 child: ListTile(
