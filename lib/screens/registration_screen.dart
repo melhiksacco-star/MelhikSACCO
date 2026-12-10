@@ -5,7 +5,7 @@ import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../models/sacco_models.dart';
-import '../providers/sacco_provider.dart';
+import '../services/sacco_provider.dart';
 
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({super.key});
@@ -17,7 +17,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _formKey = GlobalKey<FormState>();
   final _picker = ImagePicker();
 
-  // የአባል Controllers (Locked)
   final _fNameAm = TextEditingController(), _mNameAm = TextEditingController(), _lNameAm = TextEditingController();
   final _fNameEn = TextEditingController(), _mNameEn = TextEditingController(), _lNameEn = TextEditingController();
   final _dobEt = TextEditingController(), _dobGr = TextEditingController(), _ageCtrl = TextEditingController();
@@ -27,7 +26,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _subCityAm = TextEditingController(), _subCityEn = TextEditingController();
   final _woredaAm = TextEditingController(), _woredaEn = TextEditingController();
 
-  // የወራሽ Controllers (Locked)
   final _bfNameAm = TextEditingController(), _bmNameAm = TextEditingController(), _blNameAm = TextEditingController();
   final _bfNameEn = TextEditingController(), _bmNameEn = TextEditingController(), _blNameEn = TextEditingController();
   final _bdobEt = TextEditingController(), _bdobGr = TextEditingController(), _bageCtrl = TextEditingController();
@@ -37,7 +35,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _bsubCityAm = TextEditingController(), _bsubCityEn = TextEditingController();
   final _bworedaAm = TextEditingController(), _bworedaEn = TextEditingController();
 
-  // የክፍያ ደረሰኝ Controllers (Locked Auto-Fill)
   final _payDateCtrl = TextEditingController();
   final _receiptNoCtrl = TextEditingController();
   final _grossAmountCtrl = TextEditingController();
@@ -47,7 +44,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _pinCtrl = TextEditingController();
   String? _memberPhotoPath, _benPhotoPath, _receiptImagePath;
   String? _selectedOccupation, _selectedRelation;
-  String _selectedPayType = 'መመዝገቢያ እና ቁጠባ | Registration & Saving';
+  final String _selectedPayType = 'መመዝገቢያ እና ቁጠባ | Registration & Saving';
   bool _isScanning = false;
 
   final List<String> _occupations = [
@@ -63,17 +60,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     'አጎት | Uncle', 'አክስት | Aunt', 'የወንድም/የእህት ልጅ | Nephew/Niece',
   ];
 
-  // 1. ፋይዳ ካርድ OCR (ፊት እና ጀርባ)
   Future<void> _scanFaydaCard({required bool isMember, required bool isFront}) async {
     final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
     if (picked == null) return;
-
     setState(() => _isScanning = true);
     try {
       final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
       final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
       await recognizer.close();
-
       final lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
       final fullText = recognized.text;
 
@@ -106,8 +100,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   }
 
   void _parseFrontFayda(List<String> lines, String text, bool isMember) {
-    final fanMatch = RegExp(r'\b\d{4}\s?\d{4}\s?\d{4}\s?\d{4}\b').firstMatch(text);
-    final fan = fanMatch?.group(0) ?? '';
+    final fan = RegExp(r'\b\d{4}\s?\d{4}\s?\d{4}\s?\d{4}\b').firstMatch(text)?.group(0) ?? '';
     final dates = RegExp(r'\b(\d{2}[/-]\d{2}[/-]\d{4}|\d{4}[/-]\d{2}[/-]\d{2})\b').allMatches(text).map((m) => m.group(0)!).toList();
     String etDob = dates.isNotEmpty ? dates.first : '';
     String grDob = dates.length > 1 ? dates[1] : etDob;
@@ -155,11 +148,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     });
   }
 
-  // 2. የክፍያ ደረሰኝ Screenshot OCR (ቀን፣ ደረሰኝ ቁጥር፣ የተከፈለ ብር - የባንክ አገልግሎት ክፍያ ተቀንሶ)
   Future<void> _scanPaymentReceipt() async {
     final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
     if (picked == null) return;
-
     setState(() {
       _isScanning = true;
       _receiptImagePath = picked.path;
@@ -169,44 +160,34 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
       final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
       await recognizer.close();
-
       final lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
       final text = recognized.text;
 
-      // ቀን ማውጣት
-      final dateMatch = RegExp(r'\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\b').firstMatch(text);
-      String foundDate = dateMatch?.group(0) ?? '';
+      final foundDate = RegExp(r'\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\b').firstMatch(text)?.group(0) ?? '';
+      final foundRef = RegExp(r'\b(FT\w{8,14}|[A-Z0-9]{10,16})\b').firstMatch(text.toUpperCase())?.group(0) ?? '';
 
-      // የደረሰኝ ቁጥር (Transaction ID / FT / Ref)
-      final refMatch = RegExp(r'\b(FT\w{8,14}|[A-Z0-9]{10,16})\b').firstMatch(text.toUpperCase());
-      String foundRef = refMatch?.group(0) ?? '';
-
-      // የገንዘብ መጠን እና የባንክ አገልግሎት ክፍያ (Bank Service Charge / Fee / VAT)
-      double totalPaid = 0.0;
-      double serviceCharge = 0.0;
-
+      double totalPaid = 0.0, serviceCharge = 0.0;
       for (final line in lines) {
         final lower = line.toLowerCase();
         final amtMatch = RegExp(r'(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+\.\d{2})').firstMatch(line);
         if (amtMatch != null) {
           double val = double.tryParse(amtMatch.group(1)!.replaceAll(',', '')) ?? 0.0;
-if (lower.contains('charge') || lower.contains('fee') || lower.contains('commission') || lower.contains('vat') || lower.contains('አገልግሎት')) {
-serviceCharge += val;
-} else if (lower.contains('amount') || lower.contains('transferred') || lower.contains('etb') || lower.contains('birr') || lower.contains('total')) {
-if (val > totalPaid) totalPaid = val;
-}
-}
-}
-// የተጣራ ክፍያ = ጠቅላላ የተከፈለ - የባንክ አገልግሎት ክፍያ
-double netPaid = (totalPaid - serviceCharge) > 0 ? (totalPaid - serviceCharge) : 0.0;
-setState(() {
+          if (lower.contains('charge') || lower.contains('fee') || lower.contains('commission') || lower.contains('vat') || lower.contains('አገልግሎት')) {
+            serviceCharge += val;
+          } else if (lower.contains('amount') || lower.contains('transferred') || lower.contains('etb') || lower.contains('birr') || lower.contains('total')) {
+            if (val > totalPaid) totalPaid = val;
+          }
+        }
+      }
+
+      double netPaid = (totalPaid - serviceCharge) > 0 ? (totalPaid - serviceCharge) : 0.0;
+      setState(() {
 _payDateCtrl.text = foundDate;
 _receiptNoCtrl.text = foundRef;
 _grossAmountCtrl.text = totalPaid > 0 ? totalPaid.toStringAsFixed(2) : '';
 _serviceChargeCtrl.text = serviceCharge.toStringAsFixed(2);
 _netAmountCtrl.text = netPaid > 0 ? netPaid.toStringAsFixed(2) : '';
 });
-// ያልተሟሉ መረጃዎችን መፈተሽ እና ማሳወቅ
 List missing = [];
 if (foundDate.isEmpty) missing.add('የተከፈለበት ቀን (Payment Date)');
 if (foundRef.isEmpty) missing.add('የደረሰኝ ቁጥር (Receipt/Ref No)');
@@ -431,7 +412,6 @@ decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'የ�
 ),
 ),
 ),
-// ሐ. የክፍያ ደረሰኝ Screenshot ክፍል
 Card(
 elevation: 2,
 margin: const EdgeInsets.only(bottom: 20),
@@ -480,3 +460,7 @@ child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit
 }
 }
 
+
+
+
+        
