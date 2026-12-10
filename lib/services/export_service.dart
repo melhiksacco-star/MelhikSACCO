@@ -2,11 +2,11 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:share_plus/share_plus.dart';
+import 'package:printing/printing.dart';
 import '../models/sacco_models.dart';
 
 class ExportService {
-  static Future<void> exportMembersToCsv(List<MemberModel> members) async {
+  static Future<File> exportMembersToCsv(List<MemberModel> members) async {
     final buffer = StringBuffer();
     buffer.writeln(
       'ID,Full Name (AM),Full Name (EN),DOB (EC),DOB (GC),Age,Sex (AM),Sex (EN),FAN,Phone,City (AM),Sub-City (AM),Woreda (AM),Occupation,Beneficiary (AM),Relationship,Beneficiary Phone,Savings,Shares,Loan Taken,Loan Paid,Remaining Loan',
@@ -18,10 +18,10 @@ class ExportService {
       );
     }
 
-    final dir = await getTemporaryDirectory();
+    final dir = await getApplicationDocumentsDirectory();
     final file = File('${dir.path}/Melhik_SACCO_Members_19Code.csv');
     await file.writeAsString(buffer.toString());
-    await Share.shareXFiles([XFile(file.path)], text: 'Melhik SACCO Members Report');
+    return file;
   }
 
   static Future<void> exportMemberStatementPdf(MemberModel m, List<PaymentRequestModel> payments) async {
@@ -65,9 +65,7 @@ class ExportService {
       ),
     );
 
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/Statement_${m.id}.pdf');
-    await file.writeAsBytes(await pdf.save());
-    await Share.shareXFiles([XFile(file.path)], text: 'Member Statement - ${m.id}');
+    final bytes = await pdf.save();
+    await Printing.sharePdf(bytes: bytes, filename: 'Statement_${m.id}.pdf');
   }
 }
