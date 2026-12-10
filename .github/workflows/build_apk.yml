@@ -22,12 +22,23 @@ jobs:
         run: |
           flutter create --platforms=android --org com.melhik.sacco --project-name melhik_sacco_app .
           rm -rf test
+          cat << 'EOF' > android/app/proguard-rules.pro
+          -dontwarn com.google.mlkit.vision.text.chinese.**
+          -dontwarn com.google.mlkit.vision.text.devanagari.**
+          -dontwarn com.google.mlkit.vision.text.japanese.**
+          -dontwarn com.google.mlkit.vision.text.korean.**
+          EOF
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/release {/release {\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")/' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/release {/release {\n            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"/' android/app/build.gradle
+          fi
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze Dart source
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Build release APK
-        run: flutter build apk --release --no-shrink
+        run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: Melhik-SACCO-APK
