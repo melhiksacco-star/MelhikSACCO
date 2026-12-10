@@ -74,7 +74,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     );
   }
 
-  // ያለ ተጨማሪ ፓኬጅ ጉርድ ፎቶውን በRecommended Size (400x400) መቁረጫ Dialog
   Future<String?> _cropPassportPhoto(String imagePath) async {
     final boundaryKey = GlobalKey();
     return await showDialog<String>(
@@ -198,8 +197,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   void _parseBackFayda(List<String> lines, String text, bool isMember) {
     final phone = RegExp(r'(09\d{8}|\+2519\d{8}|07\d{8}|\+2517\d{8})').firstMatch(text.replaceAll(' ', ''))?.group(0) ?? '';
     final amAddr = lines.where((l) => RegExp(r'[\u1200-\u137F]').hasMatch(l) && !l.contains('ስልክ') && !l.contains('አድራሻ')).toList();
-final enAddr = lines.where((l) => RegExp(r'[A-Za-z]').hasMatch(l) && !l.toUpperCase().contains('PHONE') && !l.toUpperCase().contains('ADDRESS')).toList();
-setState(() {
+    final enAddr = lines.where((l) => RegExp(r'[A-Za-z]').hasMatch(l) && !l.toUpperCase().contains('PHONE') && !l.toUpperCase().contains('ADDRESS')).toList();
+
+    setState(() {
 if (isMember) {
 _phoneCtrl.text = phone;
 _cityAm.text = amAddr.isNotEmpty ? amAddr[0] : ''; _subCityAm.text = amAddr.length > 1 ? amAddr[1] : ''; _woredaAm.text = amAddr.length > 2 ? amAddr[2] : '';
@@ -247,7 +247,7 @@ _grossAmountCtrl.text = totalPaid > 0 ? totalPaid.toStringAsFixed(2) : '';
 _serviceChargeCtrl.text = serviceCharge.toStringAsFixed(2);
 _netAmountCtrl.text = netPaid > 0 ? netPaid.toStringAsFixed(2) : '';
 });
-List missing = [];
+final List missing = [];
 if (foundDate.isEmpty) missing.add('የተከፈለበት ቀን (Payment Date)');
 if (foundRef.isEmpty) missing.add('የደረሰኝ ቁጥር (Receipt/Ref No)');
 if (netPaid <= 0) missing.add('የተከፈለ የገንዘብ መጠን (Amount)');
@@ -359,7 +359,7 @@ if (_memberPhotoPath == null || _benPhotoPath == null || _receiptImagePath == nu
 _showAlert('እባክዎ የአባል ፎቶ፣ የወራሽ ፎቶ እና የክፍያ ደረሰኝ ስክሪንሾት መግባታቸውን ያረጋግጡ!');
 return;
 }
-final provider = context.read();
+final provider = Provider.of(context, listen: false);
 final newId = 'MS-${(provider.members.length + 1).toString().padLeft(4, '0')}';
 final fullName = '${_fNameAm.text} ${_mNameAm.text} ${_lNameAm.text}'.trim();
 final member = MemberModel(
@@ -507,4 +507,3 @@ child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit
 );
 }
 }
-
