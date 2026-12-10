@@ -201,7 +201,10 @@ trailing: ElevatedButton(onPressed: () => provider.approveLoan(l.id), child: con
 },
 ),
 Scaffold(
-floatingActionButton: FloatingActionButton(onPressed: () => showAddExpenseDialog(context, provider), child: const Icon(Icons.add)),
+floatingActionButton: FloatingActionButton(
+onPressed: () => showAddExpenseDialog(context, provider),
+child: const Icon(Icons.add),
+),
 body: provider.expenses.isEmpty
 ? const Center(child: Text('የተመዘገበ ወጪ የለም'))
 : ListView.builder(
