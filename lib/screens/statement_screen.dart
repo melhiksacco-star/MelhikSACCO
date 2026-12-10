@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../l10n/app_strings.dart';
 import '../services/export_service.dart';
 import '../services/sacco_provider.dart';
-import '../theme/app_theme.dart';
 
 class StatementScreen extends StatelessWidget {
   const StatementScreen({super.key});
@@ -12,129 +9,74 @@ class StatementScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SaccoProvider>();
-    final strings = AppStrings(provider.isAmharic);
-    final isAm = provider.isAmharic;
-    final user = provider.currentUser!;
-    final fmt = NumberFormat('#,##0.00', 'en_US');
+    final user = provider.currentUser;
+    if (user == null) return const Scaffold(body: Center(child: Text('መረጃ አልተገኘም')));
 
-    final myPayments = provider.paymentRequests.where((p) => p.memberId == user.id).toList();
+    final myPayments = provider.paymentRequests.where((p) => p.memberId == user.id).toList().reversed.toList();
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.navStatement),
+        title: const Text('የሂሳብ መግለጫ (Statement)'),
         actions: [
           IconButton(
-            tooltip: isAm ? 'PDF አውርድ' : 'Download PDF',
-            icon: const Icon(Icons.picture_as_pdf_rounded, color: AppTheme.gold),
-            onPressed: () {
-              ExportService.generateMemberStatementPdf(
-                member: user,
-                payments: provider.paymentRequests,
-                loans: provider.loanRequests,
-              );
-            },
+            icon: const Icon(Icons.picture_as_pdf),
+            tooltip: 'PDF አውርድ',
+            onPressed: () => ExportService.exportMemberStatementPdf(user, provider.paymentRequests),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  _SummaryRow(isAm ? 'መደበኛ ቁጠባ' : 'Regular Savings', '${fmt.format(user.savings)} ETB'),
-                  _SummaryRow(isAm ? 'የሼር ዋጋ (${user.sharesCount})' : 'Shares Value (${user.sharesCount})', '${fmt.format(user.shareValue)} ETB'),
-                  _SummaryRow(isAm ? 'የተወሰደ ብድር' : 'Total Loan Taken', '${fmt.format(user.loanTaken)} ETB'),
-                  _SummaryRow(isAm ? 'የተመለሰ ብድር' : 'Total Loan Paid', '${fmt.format(user.loanPaid)} ETB'),
-                  _SummaryRow(isAm ? 'ቀሪ ብድር' : 'Remaining Loan', '${fmt.format(user.remainingLoan)} ETB', isHighlight: true),
-                  _SummaryRow(isAm ? 'የትርፍ ክፍፍል (Dividend)' : 'Accrued Dividend', '${fmt.format(user.dividend)} ETB'),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: () {
-              ExportService.generateMemberStatementPdf(
-                member: user,
-                payments: provider.paymentRequests,
-                loans: provider.loanRequests,
-              );
-            },
-            icon: const Icon(Icons.download_rounded),
-            label: Text(isAm ? 'የሂሳብ መግለጫ በ PDF አውርድ' : 'Download Statement (PDF)'),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            isAm ? 'የክፍያ እና ቁጠባ ታሪክ' : 'Transaction History',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          if (myPayments.isEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  isAm ? 'እስካሁን የተመዘገበ ክፍያ የለም' : 'No transactions recorded yet',
-                  style: const TextStyle(color: AppTheme.textMuted),
-                ),
-              ),
-            )
-          else
-            ...myPayments.map(
-              (p) => Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  leading: Icon(
-                    p.isApproved ? Icons.check_circle : Icons.hourglass_top_rounded,
-                    color: p.isApproved ? AppTheme.success : AppTheme.gold,
-                  ),
-                  title: Text('${p.type.toUpperCase()} - ${fmt.format(p.amount)} ETB'),
-                  subtitle: Text('${p.date} | Ref: ${p.receiptNo}'),
-                  trailing: Text(
-                    p.isApproved ? (isAm ? 'ጸድቋል' : 'Approved') : (isAm ? 'በመጠባበቅ ላይ' : 'Pending'),
-                    style: TextStyle(
-                      color: p.isApproved ? AppTheme.success : AppTheme.gold,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
+      body: myPayments.isEmpty
+          ? const Center(child: Text('እስካሁን የተመዘገበ የክፍያ ታሪክ የለም'))
+          : ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: myPayments.length,
+              itemBuilder: (_, i) {
+                final p = myPayments[i];
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(p.type, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: p.isApproved ? Colors.green.shade100 : Colors.orange.shade100,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                p.isApproved ? 'ጸድቋል (Approved)' : 'በመጠባበቅ ላይ (Pending)',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: p.isApproved ? Colors.green.shade800 : Colors.orange.shade800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text('የተከፈለበት ቀን: ${p.paymentDate} | ደረሰኝ ቁጥር: ${p.receiptNo}', style: const TextStyle(fontSize: 12, color: Colors.black87)),
+                        const Divider(),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('ጠቅላላ: ${p.amount.toStringAsFixed(2)}', style: const TextStyle(fontSize: 12)),
+                            Text('የባንክ ክፍያ: -${p.bankServiceCharge.toStringAsFixed(2)}', style: const TextStyle(fontSize: 12, color: Colors.red)),
+                            Text('የተጣራ: ${p.netAmount.toStringAsFixed(2)} ብር', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.teal)),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SummaryRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool isHighlight;
-
-  const _SummaryRow(this.label, this.value, {this.isHighlight = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(color: AppTheme.textMuted, fontSize: 13)),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
-              color: isHighlight ? AppTheme.danger : AppTheme.textWhite,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
