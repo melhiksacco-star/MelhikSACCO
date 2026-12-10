@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
-import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../models/sacco_models.dart';
 import '../services/sacco_provider.dart';
@@ -67,8 +69,61 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       builder: (BuildContext ctx) => AlertDialog(
         title: const Text('ማሳሰቢያ / Notice', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
         content: Text(msg),
+        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('እሺ / OK'))],
+      ),
+    );
+  }
+
+  // ያለ ተጨማሪ ፓኬጅ ጉርድ ፎቶውን በRecommended Size (400x400) መቁረጫ Dialog
+  Future<String?> _cropPassportPhoto(String imagePath) async {
+    final boundaryKey = GlobalKey();
+    return await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('ጉርድ ፎቶውን ያስተካክሉ (Zoom & Drag)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('ፊቱን በሳጥኑ መሃል አድርገው ይቁረጡ (Recommended Size)', style: TextStyle(fontSize: 11, color: Colors.grey)),
+            const SizedBox(height: 10),
+            RepaintBoundary(
+              key: boundaryKey,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(border: Border.all(color: Colors.teal, width: 2)),
+                child: InteractiveViewer(
+                  minScale: 1.0,
+                  maxScale: 5.0,
+                  child: Image.file(File(imagePath), fit: BoxFit.cover),
+                ),
+              ),
+            ),
+          ],
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('እሺ / OK')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(null), child: const Text('ሰርዝ')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
+            onPressed: () async {
+              try {
+                final boundary = boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+                if (boundary == null) return;
+                final ui.Image image = await boundary.toImage(pixelRatio: 400 / 220);
+                final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+                if (byteData != null) {
+                  final dir = await getApplicationDocumentsDirectory();
+                  final outPath = '${dir.path}/photo_${DateTime.now().millisecondsSinceEpoch}.png';
+                  await File(outPath).writeAsBytes(byteData.buffer.asUint8List());
+                  if (ctx.mounted) Navigator.of(ctx).pop(outPath);
+                }
+              } catch (_) {
+                if (ctx.mounted) Navigator.of(ctx).pop(imagePath);
+              }
+            },
+            child: const Text('ቁረጥ (Crop)'),
+          ),
         ],
       ),
     );
@@ -87,25 +142,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
       if (isFront) {
         _parseFrontFayda(lines, fullText, isMember);
-        final cropped = await ImageCropper().cropImage(
-          sourcePath: picked.path,
-          aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-          maxWidth: 400,
-          maxHeight: 400,
-          uiSettings: [
-            AndroidUiSettings(toolbarTitle: 'ጉርድ ፎቶ ይቁረጡ (Crop Photo)', lockAspectRatio: true),
-            IOSUiSettings(title: 'Crop Passport Photo', aspectRatioLockEnabled: true),
-          ],
-        );
-        if (cropped != null) {
+        if (mounted) setState(() => _isScanning = false);
+        final croppedPath = await _cropPassportPhoto(picked.path);
+        if (croppedPath != null && mounted) {
           setState(() {
             if (isMember) {
-              _memberPhotoPath = cropped.path;
+              _memberPhotoPath = croppedPath;
             } else {
-              _benPhotoPath = cropped.path;
+              _benPhotoPath = croppedPath;
             }
           });
         }
+        return;
       } else {
         _parseBackFayda(lines, fullText, isMember);
       }
@@ -150,45 +198,40 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   void _parseBackFayda(List<String> lines, String text, bool isMember) {
     final phone = RegExp(r'(09\d{8}|\+2519\d{8}|07\d{8}|\+2517\d{8})').firstMatch(text.replaceAll(' ', ''))?.group(0) ?? '';
     final amAddr = lines.where((l) => RegExp(r'[\u1200-\u137F]').hasMatch(l) && !l.contains('ስልክ') && !l.contains('አድራሻ')).toList();
-    final enAddr = lines.where((l) => RegExp(r'[A-Za-z]').hasMatch(l) && !l.toUpperCase().contains('PHONE') && !l.toUpperCase().contains('ADDRESS')).toList();
-
-    setState(() {
-      if (isMember) {
-        _phoneCtrl.text = phone;
-        _cityAm.text = amAddr.isNotEmpty ? amAddr[0] : ''; _subCityAm.text = amAddr.length > 1 ? amAddr[1] : ''; _woredaAm.text = amAddr.length > 2 ? amAddr[2] : '';
-        _cityEn.text = enAddr.isNotEmpty ? enAddr[0] : ''; _subCityEn.text = enAddr.length > 1 ? enAddr[1] : ''; _woredaEn.text = enAddr.length > 2 ? enAddr[2] : '';
-      } else {
-        _bphoneCtrl.text = phone;
-        _bcityAm.text = amAddr.isNotEmpty ? amAddr[0] : ''; _bsubCityAm.text = amAddr.length > 1 ? amAddr[1] : ''; _bworedaAm.text = amAddr.length > 2 ? amAddr[2] : '';
-        _bcityEn.text = enAddr.isNotEmpty ? enAddr[0] : ''; _bsubCityEn.text = enAddr.length > 1 ? enAddr[1] : ''; _bworedaEn.text = enAddr.length > 2 ? enAddr[2] : '';
-      }
-    });
-  }
-
-  Future<void> _scanPaymentReceipt() async {
-    final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
-    if (picked == null) return;
-    setState(() {
-      _isScanning = true;
-      _receiptImagePath = picked.path;
-    });
-
-    try {
-      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
-      final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
-      await recognizer.close();
-      final lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
-      final text = recognized.text;
-
-      final foundDate = RegExp(r'\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\b').firstMatch(text)?.group(0) ?? '';
-      final foundRef = RegExp(r'\b(FT\w{8,14}|[A-Z0-9]{10,16})\b').firstMatch(text.toUpperCase())?.group(0) ?? '';
-
-      double totalPaid = 0.0, serviceCharge = 0.0;
-      for (final line in lines) {
-        final lower = line.toLowerCase();
-        final amtMatch = RegExp(r'(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+\.\d{2})').firstMatch(line);
-        if (amtMatch != null) {
-          double val = double.tryParse(amtMatch.group(1)!.replaceAll(',', '')) ?? 0.0;
+final enAddr = lines.where((l) => RegExp(r'[A-Za-z]').hasMatch(l) && !l.toUpperCase().contains('PHONE') && !l.toUpperCase().contains('ADDRESS')).toList();
+setState(() {
+if (isMember) {
+_phoneCtrl.text = phone;
+_cityAm.text = amAddr.isNotEmpty ? amAddr[0] : ''; _subCityAm.text = amAddr.length > 1 ? amAddr[1] : ''; _woredaAm.text = amAddr.length > 2 ? amAddr[2] : '';
+_cityEn.text = enAddr.isNotEmpty ? enAddr[0] : ''; _subCityEn.text = enAddr.length > 1 ? enAddr[1] : ''; _woredaEn.text = enAddr.length > 2 ? enAddr[2] : '';
+} else {
+_bphoneCtrl.text = phone;
+_bcityAm.text = amAddr.isNotEmpty ? amAddr[0] : ''; _bsubCityAm.text = amAddr.length > 1 ? amAddr[1] : ''; _bworedaAm.text = amAddr.length > 2 ? amAddr[2] : '';
+_bcityEn.text = enAddr.isNotEmpty ? enAddr[0] : ''; _bsubCityEn.text = enAddr.length > 1 ? enAddr[1] : ''; _bworedaEn.text = enAddr.length > 2 ? enAddr[2] : '';
+}
+});
+}
+Future _scanPaymentReceipt() async {
+final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
+if (picked == null) return;
+setState(() {
+_isScanning = true;
+_receiptImagePath = picked.path;
+});
+try {
+final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
+await recognizer.close();
+final lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
+final text = recognized.text;
+final foundDate = RegExp(r'\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\b').firstMatch(text)?.group(0) ?? '';
+final foundRef = RegExp(r'\b(FT\w{8,14}|[A-Z0-9]{10,16})\b').firstMatch(text.toUpperCase())?.group(0) ?? '';
+double totalPaid = 0.0, serviceCharge = 0.0;
+for (final line in lines) {
+final lower = line.toLowerCase();
+final amtMatch = RegExp(r'(\d{1,3}(?:,\d{3})*(?:.\d{1,2})?|\d+.\d{2})').firstMatch(line);
+if (amtMatch != null) {
+double val = double.tryParse(amtMatch.group(1)!.replaceAll(',', '')) ?? 0.0;
 if (lower.contains('charge') || lower.contains('fee') || lower.contains('commission') || lower.contains('vat') || lower.contains('አገልግሎት')) {
 serviceCharge += val;
 } else if (lower.contains('amount') || lower.contains('transferred') || lower.contains('etb') || lower.contains('birr') || lower.contains('total')) {
@@ -464,3 +507,4 @@ child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit
 );
 }
 }
+
