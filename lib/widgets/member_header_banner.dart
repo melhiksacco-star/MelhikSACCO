@@ -1,43 +1,41 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../services/sacco_provider.dart';
-import '../theme/app_theme.dart';
+import '../models/sacco_models.dart';
 
 class MemberHeaderBanner extends StatelessWidget {
-  const MemberHeaderBanner({super.key});
+  final MemberModel member;
+  const MemberHeaderBanner({super.key, required this.member});
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<SaccoProvider>();
-    final user = provider.currentUser;
-    final isAm = provider.isAmharic;
-
-    if (user == null) return const SizedBox.shrink();
-
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppTheme.cardNavyLight,
+        gradient: const LinearGradient(
+          colors: [Color(0xFF00695C), Color(0xFF00897B)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.gold.withOpacity(0.45)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.teal.withOpacity(0.25),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.asset(
-              'assets/logo.png',
-              width: 42,
-              height: 42,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                width: 42,
-                height: 42,
-                color: AppTheme.emerald,
-                child: const Icon(Icons.anchor_rounded, color: AppTheme.gold, size: 24),
-              ),
-            ),
+          CircleAvatar(
+            radius: 30,
+            backgroundColor: Colors.white,
+            backgroundImage: member.photoPath != null && member.photoPath!.isNotEmpty
+                ? FileImage(File(member.photoPath!))
+                : null,
+            child: member.photoPath == null || member.photoPath!.isEmpty
+                ? const Icon(Icons.person, size: 34, color: Color(0xFF00695C))
+                : null,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -45,34 +43,45 @@ class MemberHeaderBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  user.fullName,
+                  member.fullNameAm.isNotEmpty ? member.fullNameAm : member.fullNameEn,
                   style: const TextStyle(
-                    color: AppTheme.textWhite,
+                    color: Colors.white,
+                    fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
                   ),
                 ),
-                const SizedBox(height: 3),
+                if (member.fullNameEn.isNotEmpty)
+                  Text(
+                    member.fullNameEn,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                const SizedBox(height: 4),
                 Wrap(
-                  spacing: 10,
-                  runSpacing: 2,
+                  spacing: 8,
                   children: [
-                    Text(
-                      '${isAm ? 'መለያ' : 'ID'}: ${user.id}',
-                      style: const TextStyle(
-                        color: AppTheme.gold,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'ID: ${member.id}',
+                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                     ),
-                    Text(
-                      '${isAm ? 'ጾታ' : 'Gender'}: ${user.gender}',
-                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
-                    ),
-                    Text(
-                      '${isAm ? 'ዕድሜ' : 'Age'}: ${user.age}',
-                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
-                    ),
+                    if (member.faydaFan.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.white24,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'FAN: ${member.faydaFan}',
+                          style: const TextStyle(color: Colors.white, fontSize: 11),
+                        ),
+                      ),
                   ],
                 ),
               ],
