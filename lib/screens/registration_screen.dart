@@ -60,6 +60,20 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     'አጎት | Uncle', 'አክስት | Aunt', 'የወንድም/የእህት ልጅ | Nephew/Niece',
   ];
 
+  void _showAlert(String msg) {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('ማሳሰቢያ / Notice', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+        content: Text(msg),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('እሺ / OK')),
+        ],
+      ),
+    );
+  }
+
   Future<void> _scanFaydaCard({required bool isMember, required bool isFront}) async {
     final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
     if (picked == null) return;
@@ -85,8 +99,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         );
         if (cropped != null) {
           setState(() {
-            if (isMember) _memberPhotoPath = cropped.path;
-            else _benPhotoPath = cropped.path;
+            if (isMember) {
+              _memberPhotoPath = cropped.path;
+            } else {
+              _benPhotoPath = cropped.path;
+            }
           });
         }
       } else {
@@ -172,16 +189,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         final amtMatch = RegExp(r'(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+\.\d{2})').firstMatch(line);
         if (amtMatch != null) {
           double val = double.tryParse(amtMatch.group(1)!.replaceAll(',', '')) ?? 0.0;
-          if (lower.contains('charge') || lower.contains('fee') || lower.contains('commission') || lower.contains('vat') || lower.contains('አገልግሎት')) {
-            serviceCharge += val;
-          } else if (lower.contains('amount') || lower.contains('transferred') || lower.contains('etb') || lower.contains('birr') || lower.contains('total')) {
-            if (val > totalPaid) totalPaid = val;
-          }
-        }
-      }
-
-      double netPaid = (totalPaid - serviceCharge) > 0 ? (totalPaid - serviceCharge) : 0.0;
-      setState(() {
+if (lower.contains('charge') || lower.contains('fee') || lower.contains('commission') || lower.contains('vat') || lower.contains('አገልግሎት')) {
+serviceCharge += val;
+} else if (lower.contains('amount') || lower.contains('transferred') || lower.contains('etb') || lower.contains('birr') || lower.contains('total')) {
+if (val > totalPaid) totalPaid = val;
+}
+}
+}
+double netPaid = (totalPaid - serviceCharge) > 0 ? (totalPaid - serviceCharge) : 0.0;
+setState(() {
 _payDateCtrl.text = foundDate;
 _receiptNoCtrl.text = foundRef;
 _grossAmountCtrl.text = totalPaid > 0 ? totalPaid.toStringAsFixed(2) : '';
@@ -200,17 +216,6 @@ _showAlert('ደረሰኙን ማንበብ አልተቻለም: $e');
 } finally {
 if (mounted) setState(() => _isScanning = false);
 }
-}
-void showAlert(String msg) {
-if (!mounted) return;
-showDialog(
-context: context,
-builder: () => AlertDialog(
-title: const Text('ማሳሰቢያ / Notice', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-content: Text(msg),
-actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('እሺ / OK'))],
-),
-);
 }
 Widget _lockedBox(TextEditingController ctrl, String label) {
 return TextFormField(
@@ -459,8 +464,3 @@ child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit
 );
 }
 }
-
-
-
-
-        
