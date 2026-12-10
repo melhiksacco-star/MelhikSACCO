@@ -10,10 +10,16 @@ class SaccoProvider extends ChangeNotifier {
   List<ExpenseModel> expenses = [];
   List<PolicyDocModel> policyDocs = [];
   MemberModel? currentUser;
+  bool isAmharic = true;
 
   SaccoProvider() {
     _initDefaultPolicies();
     loadData();
+  }
+
+  void toggleLanguage() {
+    isAmharic = !isAmharic;
+    notifyListeners();
   }
 
   void _initDefaultPolicies() {
@@ -35,6 +41,8 @@ class SaccoProvider extends ChangeNotifier {
 
   Future<void> loadData() async {
     final prefs = await SharedPreferences.getInstance();
+    isAmharic = prefs.getBool('melhik_is_amharic') ?? true;
+
     final mStr = prefs.getString('melhik_members');
     if (mStr != null) {
       members = (jsonDecode(mStr) as List).map((e) => MemberModel.fromJson(e)).toList();
@@ -77,6 +85,7 @@ class SaccoProvider extends ChangeNotifier {
 
   Future<void> saveData() async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('melhik_is_amharic', isAmharic);
     await prefs.setString('melhik_members', jsonEncode(members.map((e) => e.toJson()).toList()));
     await prefs.setString('melhik_payments', jsonEncode(paymentRequests.map((e) => e.toJson()).toList()));
     await prefs.setString('melhik_loans', jsonEncode(loanRequests.map((e) => e.toJson()).toList()));
