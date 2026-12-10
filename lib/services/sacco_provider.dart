@@ -122,7 +122,6 @@ class SaccoProvider extends ChangeNotifier {
     await saveData();
   }
 
-  // የባንክ አገልግሎት ክፍያ የተቀነሰለትን የተጣራ ገንዘብ (netAmount) ያጸድቃል
   Future<void> approvePayment(String reqId) async {
     final idx = paymentRequests.indexWhere((p) => p.id == reqId);
     if (idx != -1 && !paymentRequests[idx].isApproved) {
