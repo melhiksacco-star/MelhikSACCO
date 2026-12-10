@@ -1,160 +1,182 @@
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../l10n/app_strings.dart';
+import '../models/sacco_models.dart';
 import '../services/sacco_provider.dart';
-import '../theme/app_theme.dart';
+import '../widgets/member_header_banner.dart';
+import 'admin_screen.dart';
 import 'login_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
 
-  String _toEthiopianDateString(DateTime greg) {
-    final a = (14 - greg.month) ~/ 12;
-    final y2 = greg.year + 4800 - a;
-    final m2 = greg.month + 12 * a - 3;
-    final jdn = greg.day + ((153 * m2 + 2) ~/ 5) + 365 * y2 + (y2 ~/ 4) - (y2 ~/ 100) + (y2 ~/ 400) - 32045;
+class _HomeScreenState extends State<HomeScreen> {
+  final _picker = ImagePicker();
 
-    const jdEpochOffset = 1723856;
-    final r = (jdn - jdEpochOffset) % 1461;
-    final n = (r % 365) + 365 * (r ~/ 1460);
-    final ethYear = 4 * ((jdn - jdEpochOffset) ~/ 1461) + (r ~/ 365) - (r ~/ 1460);
-    final ethMonth = (n ~/ 30) + 1;
-    final ethDay = (n % 30) + 1;
-    return '${ethDay.toString().padLeft(2, '0')}/${ethMonth.toString().padLeft(2, '0')}/$ethYear ዓ.ም';
-  }
-
-  void _openPaymentDialog(BuildContext context, String type, String title) {
-    final provider = context.read<SaccoProvider>();
-    final strings = AppStrings(provider.isAmharic);
-    final isAm = provider.isAmharic;
-
-    final amountCtrl = TextEditingController();
-    final receiptCtrl = TextEditingController();
-    final ethDateCtrl = TextEditingController(text: _toEthiopianDateString(DateTime.now()));
+  void _openPaymentDialog(BuildContext context, MemberModel user) {
+    final dateCtrl = TextEditingController();
+    final refCtrl = TextEditingController();
+    final grossCtrl = TextEditingController();
+    final chargeCtrl = TextEditingController();
+    final netCtrl = TextEditingController();
+    String selectedType = 'ቁጠባ | Saving';
     String? receiptPath;
+    bool scanning = false;
 
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: AppTheme.cardNavy,
-          title: Text(title, style: const TextStyle(color: AppTheme.gold, fontSize: 17)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: amountCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: type == 'shares'
-                        ? (isAm ? 'የሼር ብዛት (1 ሼር = 1,000 ብር)' : 'Number of Shares (1 = 1,000 ETB)')
-                        : (isAm ? 'የገንዘብ መጠን (ብር)' : 'Amount (ETB)'),
+        builder: (ctx, setDlgState) {
+          Future<void> scanReceipt() async {
+            final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
+            if (picked == null) return;
+            setDlgState(() {
+              scanning = true;
+              receiptPath = picked.path;
+            });
+
+            try {
+              final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+              final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
+              await recognizer.close();
+              final lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
+              final text = recognized.text;
+
+              final foundDate = RegExp(r'\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\b').firstMatch(text)?.group(0) ?? '';
+              final foundRef = RegExp(r'\b(FT\w{8,14}|[A-Z0-9]{10,16})\b').firstMatch(text.toUpperCase())?.group(0) ?? '';
+
+              double totalPaid = 0.0, serviceCharge = 0.0;
+              for (final line in lines) {
+                final lower = line.toLowerCase();
+                final amtMatch = RegExp(r'(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+\.\d{2})').firstMatch(line);
+                if (amtMatch != null) {
+                  double val = double.tryParse(amtMatch.group(1)!.replaceAll(',', '')) ?? 0.0;
+                  if (lower.contains('charge') || lower.contains('fee') || lower.contains('commission') || lower.contains('vat') || lower.contains('አገልግሎት')) {
+                    serviceCharge += val;
+                  } else if (lower.contains('amount') || lower.contains('transferred') || lower.contains('etb') || lower.contains('birr') || lower.contains('total')) {
+                    if (val > totalPaid) totalPaid = val;
+                  }
+                }
+              }
+
+              double netPaid = (totalPaid - serviceCharge) > 0 ? (totalPaid - serviceCharge) : 0.0;
+              setDlgState(() {
+                dateCtrl.text = foundDate;
+                refCtrl.text = foundRef;
+                grossCtrl.text = totalPaid > 0 ? totalPaid.toStringAsFixed(2) : '';
+                chargeCtrl.text = serviceCharge.toStringAsFixed(2);
+                netCtrl.text = netPaid > 0 ? netPaid.toStringAsFixed(2) : '';
+              });
+
+              List<String> missing = [];
+              if (foundDate.isEmpty) missing.add('የተከፈለበት ቀን (Date)');
+              if (foundRef.isEmpty) missing.add('የደረሰኝ ቁጥር (Ref No)');
+              if (netPaid <= 0) missing.add('የተከፈለ የገንዘብ መጠን (Amount)');
+
+              if (missing.isNotEmpty && ctx.mounted) {
+                showDialog(
+                  context: ctx,
+                  builder: (_) => AlertDialog(
+                    title: const Text('ያልተሟላ መረጃ', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                    content: Text('ከደረሰኙ ላይ የሚከተሉት መረጃዎች አልተሟሉም፦\n• ${missing.join('\n• ')}\n\nእባክዎ ግልጽ የሆነ የደረሰኝ ስክሪንሾት በማስገባት አሟሉ!'),
+                    actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('እሺ'))],
                   ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final img = await ImagePicker().pickImage(source: ImageSource.gallery);
-                    if (img == null) return;
-                    setDialogState(() => receiptPath = img.path);
+                );
+              }
+            } finally {
+              setDlgState(() => scanning = false);
+            }
+          }
 
-                    try {
-                      final inputImage = InputImage.fromFilePath(img.path);
-                      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
-                      final recognized = await recognizer.processImage(inputImage);
-                      await recognizer.close();
-
-                      final text = recognized.text;
-                      final refMatch = RegExp(r'\b(FT[A-Z0-9]{8,14}|[A-Z]{2,3}[0-9]{8,14}|[0-9]{10,16})\b').firstMatch(text);
-                      if (refMatch != null) {
-                        receiptCtrl.text = refMatch.group(0)!;
-                      }
-
-                      DateTime parsedGreg = DateTime.now();
-                      final isoMatch = RegExp(r'(20\d{2})[\/\-](\d{1,2})[\/\-](\d{1,2})').firstMatch(text);
-                      final dmyMatch = RegExp(r'(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2})').firstMatch(text);
-                      if (isoMatch != null) {
-                        parsedGreg = DateTime(
-                          int.parse(isoMatch.group(1)!),
-                          int.parse(isoMatch.group(2)!),
-                          int.parse(isoMatch.group(3)!),
-                        );
-                      } else if (dmyMatch != null) {
-                        parsedGreg = DateTime(
-                          int.parse(dmyMatch.group(3)!),
-                          int.parse(dmyMatch.group(2)!),
-                          int.parse(dmyMatch.group(1)!),
-                        );
-                      }
-                      setDialogState(() {
-                        ethDateCtrl.text = _toEthiopianDateString(parsedGreg);
-                      });
-                    } catch (_) {}
-                  },
-                  icon: const Icon(Icons.upload_file, color: AppTheme.gold),
-                  label: Text(
-                    receiptPath == null
-                        ? (isAm ? 'የደረሰኝ Screenshot አስገባ (Auto-Fill)' : 'Upload Receipt (Auto-Fill)')
-                        : (isAm ? 'ደረሰኝ ተነቧል እና ተያይዟል ✓' : 'Scanned & Attached ✓'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: ethDateCtrl,
+          Widget lockedField(TextEditingController c, String label) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: TextField(
+                  controller: c,
                   readOnly: true,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   decoration: InputDecoration(
-                    labelText: isAm ? 'የክፍያ ቀን (ኢትዮጵያ ካሌንደር)' : 'Payment Date (Ethiopian)',
-                    suffixIcon: const Icon(Icons.calendar_month, color: AppTheme.gold, size: 18),
+                    labelText: label,
+                    filled: true,
+                    fillColor: Colors.grey.shade200,
+                    suffixIcon: const Icon(Icons.lock, size: 14),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   ),
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: receiptCtrl,
-                  decoration: InputDecoration(
-                    labelText: isAm ? 'የደረሰኝ / Ref ቁጥር' : 'Receipt / Transaction No.',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(strings.close, style: const TextStyle(color: AppTheme.textMuted)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final rawVal = double.tryParse(amountCtrl.text.trim()) ?? 0;
-                if (rawVal <= 0 || receiptCtrl.text.trim().isEmpty) return;
+              );
 
-                final finalAmount = type == 'shares' ? rawVal * 1000.0 : rawVal;
-                provider.submitPaymentRequest(
-                  type: type,
-                  amount: finalAmount,
-                  receiptNo: receiptCtrl.text.trim(),
-                  receiptImagePath: receiptPath,
-                  customDate: ethDateCtrl.text.trim(),
-                );
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      isAm
-                          ? 'የክፍያ ደረሰኝዎ ለአስተዳዳሪ ተልኳል!'
-                          : 'Payment receipt submitted for approval!',
-                    ),
-                    backgroundColor: AppTheme.success,
+          return AlertDialog(
+            title: const Text('ክፍያ ማስገቢያ (Receipt OCR)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    value: selectedType,
+                    items: const [
+                      DropdownMenuItem(value: 'ቁጠባ | Saving', child: Text('ቁጠባ | Saving')),
+                      DropdownMenuItem(value: 'እጣ | Share', child: Text('እጣ | Share')),
+                      DropdownMenuItem(value: 'ብድር መመለሻ | Loan Repay', child: Text('ብድር መመለሻ | Loan Repay')),
+                    ],
+                    onChanged: (v) => setDlgState(() => selectedType = v!),
+                    decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'የክፍያ አይነት'),
                   ),
-                );
-              },
-              child: Text(strings.submitReceipt),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: scanning ? null : scanReceipt,
+                      icon: const Icon(Icons.receipt_long),
+                      label: Text(scanning ? 'በማንበብ ላይ...' : 'የክፍያ ደረሰኝ Screenshot አስገባ'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  lockedField(dateCtrl, 'የተከፈለበት ቀን (Date)'),
+                  lockedField(refCtrl, 'የደረሰኝ ቁጥር (Ref No)'),
+                  lockedField(grossCtrl, 'ጠቅላላ ክፍያ (Gross ETB)'),
+                  lockedField(chargeCtrl, 'የባንክ አገልግሎት ክፍያ (Service Charge)'),
+                  lockedField(netCtrl, 'የተጣራ ክፍያ (Net Amount ETB)'),
+                ],
+              ),
             ),
-          ],
-        ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ሰርዝ')),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
+                onPressed: () {
+                  final net = double.tryParse(netCtrl.text) ?? 0.0;
+                  if (receiptPath == null || dateCtrl.text.isEmpty || refCtrl.text.isEmpty || net <= 0) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('ያልተሟላ መረጃ አለ! እባክዎ ትክክለኛ የደረሰኝ ስክሪንሾት በማስገባት አሟሉ።')),
+                    );
+                    return;
+                  }
+                  context.read<SaccoProvider>().submitPayment(PaymentRequestModel(
+                        id: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
+                        memberId: user.id,
+                        memberName: user.fullNameAm.isNotEmpty ? user.fullNameAm : user.fullNameEn,
+                        type: selectedType,
+                        amount: double.tryParse(grossCtrl.text) ?? net,
+                        bankServiceCharge: double.tryParse(chargeCtrl.text) ?? 0.0,
+                        netAmount: net,
+                        receiptNo: refCtrl.text,
+                        paymentDate: dateCtrl.text,
+                        receiptImagePath: receiptPath,
+                        isApproved: false,
+                      ));
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ክፍያው ለአስተዳዳሪ ማረጋገጫ ተልኳል!')));
+                },
+                child: const Text('ላክ (Submit)'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -162,207 +184,108 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SaccoProvider>();
-    final strings = AppStrings(provider.isAmharic);
     final user = provider.currentUser;
-    final fmt = NumberFormat('#,##0.00', 'en_US');
 
-    if (user == null) return const SizedBox.shrink();
+    if (user == null) {
+      return const LoginScreen();
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: Image.asset(
-                'assets/logo.png',
-                width: 30,
-                height: 30,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.anchor_rounded,
-                  color: AppTheme.gold,
-                  size: 24,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              strings.appBrand,
-              style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
+        title: const Text('መልህቅ SACCO'),
         actions: [
-          TextButton(
-            onPressed: provider.toggleLanguage,
-            child: Text(strings.shortLangLabel, style: const TextStyle(color: AppTheme.gold)),
-          ),
+          if (user.isAdmin)
+            IconButton(
+              icon: const Icon(Icons.admin_panel_settings),
+              tooltip: 'Admin',
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
+            ),
           IconButton(
-            icon: const Icon(Icons.logout_rounded),
+            icon: const Icon(Icons.logout),
             onPressed: () {
               provider.logout();
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              );
+              Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
             },
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '${strings.hello} ${user.firstName} (${user.id})',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textWhite),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppTheme.emerald, AppTheme.cardNavyLight],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppTheme.gold.withOpacity(0.4)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(strings.regularSavings, style: const TextStyle(color: AppTheme.textWhite, fontSize: 13)),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${fmt.format(user.savings)} ETB',
-                    style: const TextStyle(color: AppTheme.gold, fontSize: 28, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    provider.isAmharic
-                        ? 'ዓመታዊ 5% ወለድ ግምት: ${fmt.format(user.savingsInterest5Percent)} ብር'
-                        : 'Est. 5% Annual Interest: ${fmt.format(user.savingsInterest5Percent)} ETB',
-                    style: const TextStyle(color: AppTheme.textWhite, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(strings.sharesLabel, style: const TextStyle(color: AppTheme.textMuted, fontSize: 12)),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${user.sharesCount} (${fmt.format(user.shareValue)} ETB)',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.gold),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(strings.loanCapacityLabel, style: const TextStyle(color: AppTheme.textMuted, fontSize: 12)),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${fmt.format(user.loanCapacity3x)} ETB',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.success),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Text(
-              strings.quickServices,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textWhite),
-            ),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.55,
-              children: [
-                _ServiceCard(
-                  icon: Icons.savings_outlined,
-                  label: strings.depositSavings,
-                  onTap: () => _openPaymentDialog(context, 'savings', strings.depositSavings),
-                ),
-                _ServiceCard(
-                  icon: Icons.pie_chart_outline,
-                  label: strings.buyShares,
-                  onTap: () => _openPaymentDialog(context, 'shares', strings.buyShares),
-                ),
-                _ServiceCard(
-                  icon: Icons.how_to_reg_outlined,
-                  label: strings.payRegistration,
-                  onTap: () => _openPaymentDialog(context, 'registration', strings.payRegistration),
-                ),
-                _ServiceCard(
-                  icon: Icons.payments_outlined,
-                  label: strings.repayLoan,
-                  onTap: () => _openPaymentDialog(context, 'loan_repay', strings.repayLoan),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      body: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          MemberHeaderBanner(member: user),
+          const SizedBox(height: 16),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+physics: const NeverScrollableScrollPhysics(),
+crossAxisSpacing: 10,
+mainAxisSpacing: 10,
+childAspectRatio: 1.5,
+children: [
+_statCard('ጠቅላላ ቁጠባ', '${user.savings.toStringAsFixed(2)} ብር', Icons.savings, Colors.teal),
+_statCard('የእጣ ድርሻ (${user.sharesCount})', '${user.shareValue.toStringAsFixed(2)} ብር', Icons.pie_chart, Colors.indigo),
+_statCard('የብድር አቅም (3x)', '${user.loanCapacity3x.toStringAsFixed(2)} ብር', Icons.account_balance, Colors.green),
+_statCard('ቀሪ ብድር', '${user.remainingLoan.toStringAsFixed(2)} ብር', Icons.money_off, Colors.deepOrange),
+],
+),
+const SizedBox(height: 18),
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(
+backgroundColor: Colors.teal,
+foregroundColor: Colors.white,
+padding: const EdgeInsets.symmetric(vertical: 14),
+shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+),
+onPressed: () => _openPaymentDialog(context, user),
+icon: const Icon(Icons.upload_file),
+label: const Text('የቁጠባ / እጣ / ብድር መመለሻ ደረሰኝ አስገባ', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+),
+const SizedBox(height: 18),
+const Text('የማህበሩ አጠቃላይ መረጃ', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+const SizedBox(height: 8),
+Card(
+child: Padding(
+padding: const EdgeInsets.all(12),
+child: Column(
+children: [
+_rowItem('አጠቃላይ የማህበሩ ቁጠባ:', '${provider.totalSocietySavings.toStringAsFixed(2)} ብር'),
+_rowItem('አጠቃላይ የማህበሩ እጣ:', '${provider.totalSocietyShares.toStringAsFixed(2)} ብር'),
+_rowItem('ጠቅላላ ካፒታል:', '${provider.totalSocietyCapital.toStringAsFixed(2)} ብር'),
+],
+),
+),
+),
+],
+),
+);
+}
+Widget _statCard(String title, String val, IconData icon, Color color) {
+return Card(
+elevation: 2,
+child: Padding(
+padding: const EdgeInsets.all(10),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+mainAxisAlignment: MainAxisAlignment.center,
+children: [
+Icon(icon, color: color, size: 22),
+const SizedBox(height: 6),
+Text(title, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+Text(val, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color)),
+],
+),
+),
+);
+}
+Widget _rowItem(String k, String v) {
+return Padding(
+padding: const EdgeInsets.symmetric(vertical: 4),
+child: Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [Text(k, style: const TextStyle(fontSize: 13)), Text(v, style: const TextStyle(fontWeight: FontWeight.bold))],
+),
+);
+}
 }
 
-class _ServiceCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
 
-  const _ServiceCard({required this.icon, required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: AppTheme.gold, size: 30),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
