@@ -163,27 +163,50 @@ class SaccoProvider extends ChangeNotifier {
     final principalPerMonth = principal / months;
 
     for (int i = 0; i < months; i++) {
-      final interestForMonth = balance * monthlyRate;
-      totalInterest += interestForMonth;
+      totalInterest += balance * monthlyRate;
       balance -= principalPerMonth;
     }
 
     final totalReturn = principal + totalInterest;
-    final monthlyPayment = totalReturn / months;
     return {
-      'monthlyPayment': monthlyPayment,
+      'monthlyPayment': totalReturn / months,
       'totalInterest': totalInterest,
       'totalReturn': totalReturn,
     };
   }
 
-  Future<void> submitLoanRequest(LoanRequestModel req) async {
+  Future<void> submitLoanRequest({
+    required String loanType,
+    required double amount,
+    required int months,
+    required String purpose,
+    required String guarantorId,
+  }) async {
+    final user = currentUser;
+    if (user == null) return;
+    final calc = calculateLoan(amount, months);
+    final req = LoanRequestModel(
+      id: 'LN-${DateTime.now().millisecondsSinceEpoch}',
+      memberId: user.id,
+      memberName: user.fullNameAm.isNotEmpty ? user.fullNameAm : user.fullNameEn,
+      loanType: loanType,
+      amount: amount,
+      months: months,
+      monthlyPayment: calc['monthlyPayment'] ?? 0.0,
+      totalInterest: calc['totalInterest'] ?? 0.0,
+      totalReturn: calc['totalReturn'] ?? amount,
+      purpose: purpose,
+      guarantorId: guarantorId,
+      date: DateTime.now().toString().split(' ')[0],
+      isApproved: false,
+    );
     loanRequests.add(req);
     await saveData();
   }
 
   Future<void> submitLoan(LoanRequestModel req) async {
-    await submitLoanRequest(req);
+    loanRequests.add(req);
+    await saveData();
   }
 
   Future<void> approveLoan(String loanId) async {
