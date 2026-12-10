@@ -19,7 +19,7 @@ class SaccoProvider extends ChangeNotifier {
 
   void toggleLanguage() {
     isAmharic = !isAmharic;
-    notifyListeners();
+    saveData();
   }
 
   void _initDefaultPolicies() {
@@ -94,17 +94,19 @@ class SaccoProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool login(String idOrPhone, String pin) {
+  String? login(String idOrPhone, String pin) {
     try {
       final user = members.firstWhere(
         (m) => (m.id.toLowerCase() == idOrPhone.trim().toLowerCase() || m.phone == idOrPhone.trim()) && m.pin == pin.trim(),
       );
-      if (!user.isApproved) return false;
+      if (!user.isApproved) {
+        return isAmharic ? 'አባልነትዎ ገና በአስተዳዳሪ አልጸደቀም።' : 'Your membership is pending admin approval.';
+      }
       currentUser = user;
       notifyListeners();
-      return true;
+      return null;
     } catch (_) {
-      return false;
+      return isAmharic ? 'የተሳሳተ መለያ ቁጥር ወይም PIN አስገብተዋል።' : 'Invalid Member ID/Phone or PIN.';
     }
   }
 
@@ -151,9 +153,37 @@ class SaccoProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> submitLoan(LoanRequestModel req) async {
+  Map<String, double> calculateLoan(double principal, int months, [double annualRate = 12.0]) {
+    if (principal <= 0 || months <= 0) {
+      return {'monthlyPayment': 0.0, 'totalInterest': 0.0, 'totalReturn': 0.0};
+    }
+    final monthlyRate = (annualRate / 100.0) / 12.0;
+    double balance = principal;
+    double totalInterest = 0.0;
+    final principalPerMonth = principal / months;
+
+    for (int i = 0; i < months; i++) {
+      final interestForMonth = balance * monthlyRate;
+      totalInterest += interestForMonth;
+      balance -= principalPerMonth;
+    }
+
+    final totalReturn = principal + totalInterest;
+    final monthlyPayment = totalReturn / months;
+    return {
+      'monthlyPayment': monthlyPayment,
+      'totalInterest': totalInterest,
+      'totalReturn': totalReturn,
+    };
+  }
+
+  Future<void> submitLoanRequest(LoanRequestModel req) async {
     loanRequests.add(req);
     await saveData();
+  }
+
+  Future<void> submitLoan(LoanRequestModel req) async {
+    await submitLoanRequest(req);
   }
 
   Future<void> approveLoan(String loanId) async {
