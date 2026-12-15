@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
@@ -47,7 +49,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _pinCtrl = TextEditingController();
   String? _memberPhotoPath, _memberFrontPath, _memberBackPath;
   String? _benPhotoPath, _benFrontPath, _benBackPath;
-  String? _receiptImagePath;
+  String? _receiptFilePath, _receiptFileName;
   String? _selectedOccupation, _selectedRelation;
   final String _selectedPayType = 'መመዝገቢያ እና ቁጠባ | Registration & Saving';
   bool _isScanning = false;
@@ -79,6 +81,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   }
 
   void _previewImage(String title, String path) {
+    if (path.toLowerCase().endsWith('.pdf')) {
+      _showAlert('የተጫነ PDF ደረሰኝ ፋይል:\n${path.split('/').last}');
+      return;
+    }
     showDialog(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
@@ -197,12 +203,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         final outPath = '${dir.path}/fayda_auto_${DateTime.now().millisecondsSinceEpoch}.png';
         await File(outPath).writeAsBytes(byteData.buffer.asUint8List());
         return outPath;
-      }
-    } catch (_) {}
-    return imagePath;
-  }
-
-  Future<void> _scanFaydaCard({required bool isMember, required bool isFront}) async {
+}
+} catch (_) {}
+return imagePath;
+}
+Future _scanFaydaCard({required bool isMember, required bool isFront}) async {
 final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
 if (picked == null) return;
 setState(() => _isScanning = true);
@@ -392,16 +397,7 @@ _bworedaAm.text = wAm; _bworedaEn.text = wEn;
 });
 return true;
 }
-Future _scanPaymentReceipt() async {
-final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
-if (picked == null) return;
-setState(() { _isScanning = true; _receiptImagePath = picked.path; });
-try {
-final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
-final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
-await recognizer.close();
-final lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
-final text = recognized.text;
+void _parseReceiptText(String text, List lines) {
 final foundDate = RegExp(r'\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\b').firstMatch(text)?.group(0) ?? '';
 final foundRef = RegExp(r'\b(FT\w{8,14}|[A-Z0-9]{10,16})\b').firstMatch(text.toUpperCase())?.group(0) ?? '';
 double totalPaid = 0.0, serviceCharge = 0.0;
@@ -430,12 +426,72 @@ if (foundDate.isEmpty) missing.add('የተከፈለበት ቀን (Payment Date)'
 if (foundRef.isEmpty) missing.add('የደረሰኝ ቁጥር (Receipt/Ref No)');
 if (netPaid <= 0) missing.add('የተከፈለ የገንዘብ መጠን (Amount)');
 if (missing.isNotEmpty) {
-_showAlert('ከደረሰኙ ላይ የሚከተሉት መረጃዎች አልተሟሉም፦\n• ${missing.join('\n• ')}\n\nእባክዎ ግልጽ የሆነ የደረሰኝ ስክሪንሾት በማስገባት ያሟሉ!');
+_showAlert('ከደረሰኙ ላይ የሚከተሉት መረጃዎች አልተሟሉም፦\n• ${missing.join('\n• ')}\n\nእባክዎ ግልጽ የሆነ የደረሰኝ ፎቶ ወይም PDF በማስገባት ያሟሉ!');
 }
+}
+// የክፍያ ደረሰኝ ፎቶ (Screenshot) ወይም PDF መቀበያ
+Future _pickPaymentReceipt() async {
+final choice = await showModalBottomSheet(
+context: context,
+backgroundColor: const Color(0xFF161B22),
+builder: (ctx) => SafeArea(
+child: Wrap(
+children: [
+ListTile(
+leading: const Icon(Icons.image, color: Color(0xFFE5B822)),
+title: const Text('የደረሰኝ ፎቶ / Screenshot ምረጥ', style: TextStyle(color: Colors.white)),
+onTap: () => Navigator.pop(ctx, 'image'),
+),
+ListTile(
+leading: const Icon(Icons.picture_as_pdf, color: Colors.redAccent),
+title: const Text('የደረሰኝ PDF ፋይል ምረጥ', style: TextStyle(color: Colors.white)),
+onTap: () => Navigator.pop(ctx, 'pdf'),
+),
+],
+),
+),
+);
+if (choice == null) return;
+if (choice == 'image') {
+final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
+if (picked == null) return;
+setState(() {
+_isScanning = true;
+_receiptFilePath = picked.path;
+_receiptFileName = picked.name;
+});
+try {
+final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
+await recognizer.close();
+final lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
+_parseReceiptText(recognized.text, lines);
 } catch (e) {
 _showAlert('ደረሰኙን ማንበብ አልተቻለም: $e');
 } finally {
 if (mounted) setState(() => _isScanning = false);
+}
+} else if (choice == 'pdf') {
+final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
+if (result == null || result.files.single.path == null) return;
+final path = result.files.single.path!;
+final name = result.files.single.name;
+setState(() {
+_isScanning = true;
+_receiptFilePath = path;
+_receiptFileName = name;
+});
+try {
+final bytes = await File(path).readAsBytes();
+final rawText = latin1.decode(bytes, allowInvalid: true);
+final readable = rawText.replaceAll(RegExp(r'[^\x20-\x7E\n]'), ' ');
+final lines = readable.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+_parseReceiptText(readable, lines);
+} catch (e) {
+_showAlert('PDF ደረሰኙን ማንበብ አልተቻለም: $e');
+} finally {
+if (mounted) setState(() => _isScanning = false);
+}
 }
 }
 Widget _lockedBox(TextEditingController ctrl, String label) {
@@ -607,8 +663,8 @@ if (!_formKey.currentState!.validate()) {
 _showAlert('ያልተሟሉ መረጃዎች አሉ። እባክዎ ሁሉንም ሳጥኖች አሟሉ!');
 return;
 }
-if (_memberPhotoPath == null || _benPhotoPath == null || _receiptImagePath == null) {
-_showAlert('እባክዎ የአባል ፋይዳ፣ የወራሽ ፋይዳ እና የክፍያ ደረሰኝ ስክሪንሾት መግባታቸውን ያረጋግጡ!');
+if (_memberPhotoPath == null || _benPhotoPath == null || _receiptFilePath == null) {
+_showAlert('እባክዎ የአባል ፋይዳ፣ የወራሽ ፋይዳ እና የክፍያ ደረሰኝ (ፎቶ ወይም PDF) መግባታቸውን ያረጋግጡ!');
 return;
 }
 final provider = Provider.of(context, listen: false);
@@ -643,7 +699,7 @@ bankServiceCharge: double.tryParse(_serviceChargeCtrl.text) ?? 0.0,
 netAmount: double.tryParse(_netAmountCtrl.text) ?? 0.0,
 receiptNo: _receiptNoCtrl.text,
 paymentDate: _payDateCtrl.text,
-receiptImagePath: _receiptImagePath,
+receiptImagePath: _receiptFilePath,
 isApproved: false,
 );
 provider.registerMember(member);
@@ -727,15 +783,15 @@ decoration: BoxDecoration(color: const Color(0xFF161B22), borderRadius: BorderRa
 child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
-const Text('ሐ. የክፍያ ደረሰኝ (Payment Receipt Screenshot)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822))),
+const Text('ሐ. የክፍያ ደረሰኝ (ፎቶ ወይም PDF)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822))),
 const SizedBox(height: 10),
 SizedBox(
 width: double.infinity,
 child: ElevatedButton.icon(
 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
-onPressed: _scanPaymentReceipt,
-icon: const Icon(Icons.receipt_long),
-label: const Text('የክፍያ ደረሰኝ Screenshot አስገባ'),
+onPressed: _pickPaymentReceipt,
+icon: const Icon(Icons.upload_file),
+label: Text(_receiptFileName == null ? 'የክፍያ ደረሰኝ (ፎቶ ወይም PDF) አስገባ' : 'ተጭኗል: $_receiptFileName (ቀይር)'),
 ),
 ),
 const SizedBox(height: 10),
