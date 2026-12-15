@@ -1,258 +1,164 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../l10n/app_strings.dart';
 import '../services/sacco_provider.dart';
-import '../theme/app_theme.dart';
 import 'main_nav_screen.dart';
 import 'registration_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
-
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _phoneCtrl = TextEditingController();
-  final _pinCtrl = TextEditingController();
+  final _idController = TextEditingController();
+  final _pinController = TextEditingController();
   bool _obscurePin = true;
 
-  @override
-  void dispose() {
-    _phoneCtrl.dispose();
-    _pinCtrl.dispose();
-    super.dispose();
-  }
-
   void _handleLogin() {
-    if (!_formKey.currentState!.validate()) return;
     final provider = context.read<SaccoProvider>();
-    final errorMsg = provider.login(_phoneCtrl.text, _pinCtrl.text);
+    final id = _idController.text.trim();
+    final pin = _pinController.text.trim();
 
-    if (errorMsg != null) {
+    if (id.isEmpty || pin.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(errorMsg),
-          backgroundColor: AppTheme.danger,
+          content: Text(provider.isAmharic ? 'እባክዎ መለያ ቁጥር እና PIN ያስገቡ' : 'Please enter Member ID and PIN'),
+          backgroundColor: Colors.redAccent,
         ),
       );
-    } else {
-      Navigator.of(context).pushReplacement(
+      return;
+    }
+
+    final error = provider.login(id, pin);
+    if (error == null) {
+      Navigator.pushAndRemoveUntil(
+        context,
         MaterialPageRoute(builder: (_) => const MainNavScreen()),
+        (route) => false,
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error), backgroundColor: Colors.redAccent),
       );
     }
+  }
+
+  Widget _buildLogo() {
+    return Container(
+      width: 96,
+      height: 96,
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF161B22),
+        border: Border.all(color: const Color(0xFFE5B822), width: 2),
+      ),
+      child: ClipOval(
+        child: Image.asset(
+          'assets/logo.png',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Image.asset(
+            'assets/images/logo.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const Icon(Icons.account_balance, size: 48, color: Color(0xFFE5B822)),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SaccoProvider>();
-    final strings = AppStrings(provider.isAmharic);
+    final isAm = provider.isAmharic;
 
     return Scaffold(
+      backgroundColor: const Color(0xFF0D1117),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(22),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: Alignment.topRight,
                   child: TextButton.icon(
                     onPressed: provider.toggleLanguage,
-                    icon: const Icon(Icons.language, color: AppTheme.gold, size: 18),
-                    label: Text(
-                      strings.langToggleLabel,
-                      style: const TextStyle(color: AppTheme.gold),
-                    ),
+                    icon: const Icon(Icons.language, color: Color(0xFFE5B822), size: 18),
+                    label: Text(isAm ? 'English' : 'አማርኛ', style: const TextStyle(color: Color(0xFFE5B822))),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Center(
-                  child: Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardNavy,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppTheme.gold, width: 2.5),
-                    ),
-                    child: ClipOval(
-                      child: Image.asset(
-                        'assets/logo.png',
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.anchor_rounded,
-                          size: 54,
-                          color: AppTheme.gold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                _buildLogo(),
                 const SizedBox(height: 14),
                 Text(
-                  strings.appBrand,
+                  isAm ? 'መልህቅ ገንዘብ ቁጠባና ብድር ኃ/የተ/መ/ሥ/ማ' : 'Melhik Saving & Credit Cooperative',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.gold,
-                    letterSpacing: 1.2,
-                  ),
+                  style: const TextStyle(color: Color(0xFFE5B822), fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  strings.fullSaccoName,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13, color: AppTheme.textWhite),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  strings.motto,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontStyle: FontStyle.italic,
-                    color: AppTheme.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          strings.memberSignIn,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.textWhite,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        TextFormField(
-                          controller: _phoneCtrl,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(9),
-                          ],
-                          decoration: InputDecoration(
-                            labelText: strings.phone9Digits,
-                            hintText: '911234567',
-                            prefixIcon: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                              child: Text(
-                                '+251',
-                                style: TextStyle(
-                                  color: AppTheme.gold,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                            ),
-                          ),
-                          validator: (val) {
-                            if (val == null || val.length != 9) {
-                              return provider.isAmharic
-                                  ? 'እባክዎ ትክክለኛ ባለ 9 አሃዝ ስልክ ቁጥር ያስገቡ'
-                                  : 'Enter a valid 9-digit phone number';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _pinCtrl,
-                          obscureText: _obscurePin,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(4),
-                          ],
-                          decoration: InputDecoration(
-                            labelText: strings.pin4Digits,
-                            prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.gold),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePin ? Icons.visibility_off : Icons.visibility,
-                                color: AppTheme.textMuted,
-                              ),
-                              onPressed: () => setState(() => _obscurePin = !_obscurePin),
-                            ),
-                          ),
-                          validator: (val) {
-                            if (val == null || val.length != 4) {
-                              return provider.isAmharic
-                                  ? 'እባክዎ ባለ 4 አሃዝ ፒን ያስገቡ'
-                                  : 'Enter a 4-digit numeric PIN';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        ElevatedButton(
-                          onPressed: _handleLogin,
-                          child: Text(strings.signIn),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.gold,
-                    side: const BorderSide(color: AppTheme.gold),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const RegistrationScreen()),
-                    );
-                  },
-                  icon: const Icon(Icons.person_add_alt_1_rounded),
-                  label: Text(
-                    strings.newMemberReg,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                  ),
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 24),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: AppTheme.cardNavy,
-                    borderRadius: BorderRadius.circular(10),
+                    color: const Color(0xFF161B22),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.grey.shade800),
                   ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        provider.isAmharic ? 'የሙከራ መግቢያ፡' : 'Demo Credentials:',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.gold),
+                      TextField(
+                        controller: _idController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: InputDecoration(
+                          labelText: isAm ? 'የአባል መለያ (ID) ወይም ስልክ ቁጥር' : 'Member ID or Phone Number',
+                          labelStyle: const TextStyle(color: Colors.white70, fontSize: 13),
+                          prefixIcon: const Icon(Icons.person, color: Color(0xFFE5B822)),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        provider.isAmharic
-                            ? '• አስተዳዳሪ (Admin): 911000000 | PIN: 0000'
-                            : '• Admin: 911000000 | PIN: 0000',
-                        style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: _pinController,
+                        obscureText: _obscurePin,
+                        keyboardType: TextInputType.number,
+                        maxLength: 4,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: InputDecoration(
+                          labelText: isAm ? 'የይለፍ ቃል (4 አሃዝ PIN)' : '4-Digit PIN',
+                          labelStyle: const TextStyle(color: Colors.white70, fontSize: 13),
+                          prefixIcon: const Icon(Icons.lock, color: Color(0xFFE5B822)),
+                          suffixIcon: IconButton(
+                            icon: Icon(_obscurePin ? Icons.visibility_off : Icons.visibility, color: Colors.white54),
+                            onPressed: () => setState(() => _obscurePin = !_obscurePin),
+                          ),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
                       ),
-                      Text(
-                        provider.isAmharic
-                            ? '• አባል (Member): 911123456 | PIN: 1234'
-                            : '• Member: 911123456 | PIN: 1234',
-                        style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F6B4B),
+                            foregroundColor: const Color(0xFFE5B822),
+                            side: const BorderSide(color: Color(0xFFE5B822), width: 1.2),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: _handleLogin,
+                          child: Text(isAm ? 'ግባ (Login)' : 'Login', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        ),
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                TextButton(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegistrationScreen())),
+                  child: Text(
+                    isAm ? 'አዲስ አባል ነዎት? እዚህ ይመዝገቡ (Sign Up)' : 'New Member? Register Here (Sign Up)',
+                    style: const TextStyle(color: Color(0xFFE5B822), fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
