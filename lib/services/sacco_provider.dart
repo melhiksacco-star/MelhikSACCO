@@ -53,7 +53,7 @@ class SaccoProvider extends ChangeNotifier {
         genderAm: 'ወንድ', genderEn: 'Male', faydaFan: '0000 0000 0000 0000',
         phone: '0911000000', cityAm: 'አዲስ አበባ', cityEn: 'Addis Ababa',
         subCityAm: 'ለሚ ኩራ', subCityEn: 'Lemi Kura', woredaAm: '08', woredaEn: '08',
-        occupation: 'የመንግስት ሰራተኛ | Government Employee', pin: '1234',
+        occupation: 'የመንግስት ሰራተኛ | Government Employee', pin: '0000',
         isAdmin: true, isSuperAdmin: true, isApproved: true,
         benFirstNameAm: 'ተወካይ', benFatherNameAm: 'አንድ', benGrandFatherNameAm: 'ሁለት',
         benFirstNameEn: 'Beneficiary', benFatherNameEn: 'One', benGrandFatherNameEn: 'Two',
@@ -70,7 +70,7 @@ class SaccoProvider extends ChangeNotifier {
         firstNameEn: 'Abebe', fatherNameEn: 'Kebede', grandFatherNameEn: 'Tesema',
         dobEthiopian: '12/05/1986', dobGregorian: '20/01/1994', age: 32,
         genderAm: 'ወንድ', genderEn: 'Male', faydaFan: '2222 3333 4444 5555',
-        phone: '0922000000', cityAm: 'አዲስ አበባ', cityEn: 'Addis Ababa',
+        phone: '0911123456', cityAm: 'አዲስ አበባ', cityEn: 'Addis Ababa',
         subCityAm: 'ቦሌ', subCityEn: 'Bole', woredaAm: '03', woredaEn: '03',
         occupation: 'የግል ድርጅት ሰራተኛ | Private Org Employee', pin: '1234',
         isAdmin: false, isSuperAdmin: false, isApproved: true,
@@ -106,16 +106,10 @@ class SaccoProvider extends ChangeNotifier {
       members = [];
     }
 
-    bool changed = false;
-    if (!members.any((m) => m.id == 'MS-0001')) {
-      members.insert(0, _defaultAdmin());
-      changed = true;
-    }
-    if (!members.any((m) => m.id == 'MS-0002')) {
-      members.add(_defaultDemoMember());
-      changed = true;
-    }
-    if (changed) await saveData();
+    members.removeWhere((m) => m.id == 'MS-0001' || m.id == 'MS-0002');
+    members.insert(0, _defaultAdmin());
+    members.insert(1, _defaultDemoMember());
+    await saveData();
 
     try {
       final pStr = prefs.getString('melhik_payments');
@@ -158,16 +152,23 @@ class SaccoProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  String _last9Digits(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.length >= 9) return digits.substring(digits.length - 9);
+    return digits;
+  }
+
   String? login(String idOrPhone, String pin) {
     if (!members.any((m) => m.id == 'MS-0001')) members.insert(0, _defaultAdmin());
-    if (!members.any((m) => m.id == 'MS-0002')) members.add(_defaultDemoMember());
+    if (!members.any((m) => m.id == 'MS-0002')) members.insert(1, _defaultDemoMember());
 
-    final inputId = idOrPhone.trim().toLowerCase();
+    final inputRaw = idOrPhone.trim().toLowerCase();
+    final input9 = _last9Digits(idOrPhone);
     final inputPin = pin.trim();
 
     for (final m in members) {
-      final matchId = m.id.trim().toLowerCase() == inputId;
-      final matchPhone = m.phone.trim() == inputId;
+      final matchId = m.id.trim().toLowerCase() == inputRaw;
+      final matchPhone = input9.length == 9 && _last9Digits(m.phone) == input9;
       if ((matchId || matchPhone) && m.pin.trim() == inputPin) {
         if (!m.isApproved) {
           return isAmharic ? 'አባልነትዎ ገና በአስተዳዳሪ አልጸደቀም።' : 'Your membership is pending admin approval.';
@@ -178,8 +179,8 @@ class SaccoProvider extends ChangeNotifier {
       }
     }
     return isAmharic
-        ? 'የተሳሳተ መለያ ቁጥር ወይም PIN! (Admin: MS-0001 / 1234 | Member: MS-0002 / 1234)'
-        : 'Invalid ID/Phone or PIN! (Admin: MS-0001 / 1234 | Member: MS-0002 / 1234)';
+        ? 'የተሳሳተ ስልክ ቁጥር ወይም PIN አስገብተዋል።'
+        : 'Invalid Phone Number or PIN.';
   }
 
   void logout() {
@@ -212,7 +213,7 @@ class SaccoProvider extends ChangeNotifier {
       req.isApproved = true;
       final mIdx = members.indexWhere((m) => m.id == req.memberId);
       if (mIdx != -1) {
-        final effectiveAmount = req.netAmount;
+final effectiveAmount = req.netAmount;
 if (req.type.contains('ቁጠባ') || req.type.contains('Saving')) {
 members[mIdx].savings += effectiveAmount;
 } else if (req.type.contains('እጣ') || req.type.contains('Share')) {
@@ -312,4 +313,3 @@ await saveData();
 }
 }
 }
-
