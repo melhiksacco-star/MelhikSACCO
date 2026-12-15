@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/sacco_models.dart';
@@ -9,11 +10,13 @@ class SaccoProvider extends ChangeNotifier {
   List<LoanRequestModel> loanRequests = [];
   List<ExpenseModel> expenses = [];
   List<PolicyDocModel> policyDocs = [];
+  List<PolicyDocModel> excelDocs = [];
+  Map<String, List<Map<String, String>>> memberExcelActivities = {};
   MemberModel? currentUser;
   bool isAmharic = true;
 
   SaccoProvider() {
-    _initDefaultPolicies();
+    _initDefaultDocs();
     loadData();
   }
 
@@ -22,32 +25,27 @@ class SaccoProvider extends ChangeNotifier {
     saveData();
   }
 
-  void _initDefaultPolicies() {
+  void _initDefaultDocs() {
     policyDocs = [
-      PolicyDocModel(key: 'bylaw', titleAm: 'መተዳደሪያ ደንብ', titleEn: 'Bylaw'),
-      PolicyDocModel(key: 'saving', titleAm: 'የቁጠባ መመሪያ', titleEn: 'Saving Policy'),
-      PolicyDocModel(key: 'loan', titleAm: 'የብድር መመሪያ', titleEn: 'Loan Policy'),
+      PolicyDocModel(key: 'bylaw', titleAm: 'የማኅበሩ መተዳደሪያ ደንብ (Bylaw)', titleEn: 'Society Bylaw'),
+      PolicyDocModel(key: 'saving', titleAm: 'የቁጠባ አሰራር መመሪያ', titleEn: 'Saving Policy'),
+      PolicyDocModel(key: 'loan', titleAm: 'የብድር አሰጣጥ እና አመላለስ መመሪያ', titleEn: 'Loan Policy'),
+      PolicyDocModel(key: 'dividend', titleAm: 'የትርፍ ክፍፍል (Dividend) መመሪያ', titleEn: 'Dividend Policy'),
+      PolicyDocModel(key: 'hr', titleAm: 'የሰው ኃይል እና አስተዳደር መመሪያ', titleEn: 'HR & Admin Policy'),
+      PolicyDocModel(key: 'finance', titleAm: 'የፋይናንስ እና ኦዲት መመሪያ', titleEn: 'Finance & Audit Policy'),
+    ];
+    excelDocs = [
+      PolicyDocModel(key: 'xl_members', titleAm: 'የተመዘገቡ አባላት (Registered Members)', titleEn: 'Registered Members Excel'),
+      PolicyDocModel(key: 'xl_savings', titleAm: 'ቁጠባ (Savings)', titleEn: 'Savings Excel'),
+      PolicyDocModel(key: 'xl_shares', titleAm: 'ዕጣ (Shares)', titleEn: 'Shares Excel'),
+      PolicyDocModel(key: 'xl_loan_given', titleAm: 'የተሰጠ ብድር (Loan Given)', titleEn: 'Loan Given Excel'),
+      PolicyDocModel(key: 'xl_loan_paid', titleAm: 'የተከፈለ ብድር (Loan Paid)', titleEn: 'Loan Paid Excel'),
+      PolicyDocModel(key: 'xl_dividend', titleAm: 'ትርፍ ክፍፍል (Dividend)', titleEn: 'Dividend Excel'),
+      PolicyDocModel(key: 'xl_general', titleAm: 'አጠቃላይ Excel (General Excel)', titleEn: 'General Excel'),
     ];
   }
 
-  double get totalSocietySavings => members.where((m) => m.isApproved).fold(0.0, (sum, m) => sum + m.savings);
-  double get totalSocietyShares => members.where((m) => m.isApproved).fold(0.0, (sum, m) => sum + m.shareValue);
-  double get totalSocietyExpenses => expenses.fold(0.0, (sum, e) => sum + e.amount);
-  double get totalSocietyCapital => (totalSocietySavings + totalSocietyShares) - totalSocietyExpenses;
-
-  String get bylawPdfName => policyDocs.firstWhere((d) => d.key == 'bylaw').fileName ?? '';
-  String get policy1PdfName => policyDocs.firstWhere((d) => d.key == 'saving').fileName ?? '';
-  String get policy2PdfName => policyDocs.firstWhere((d) => d.key == 'loan').fileName ?? '';
-
-  Future<void> loadData() async {
-    final prefs = await SharedPreferences.getInstance();
-    isAmharic = prefs.getBool('melhik_is_amharic') ?? true;
-
-    final mStr = prefs.getString('melhik_members');
-    if (mStr != null) {
-      members = (jsonDecode(mStr) as List).map((e) => MemberModel.fromJson(e)).toList();
-    } else {
-      members.add(MemberModel(
+  MemberModel _defaultAdmin() => MemberModel(
         id: 'MS-0001',
         firstNameAm: 'መላክ', fatherNameAm: 'አስተዳዳሪ', grandFatherNameAm: 'ዋና',
         firstNameEn: 'Melak', fatherNameEn: 'Admin', grandFatherNameEn: 'Main',
@@ -64,21 +62,59 @@ class SaccoProvider extends ChangeNotifier {
         benPhone: '0911111111', benCityAm: 'አዲስ አበባ', benCityEn: 'Addis Ababa',
         benSubCityAm: 'ለሚ ኩራ', benSubCityEn: 'Lemi Kura', benWoredaAm: '08', benWoredaEn: '08',
         benRelationship: 'ባለቤት | Spouse',
-      ));
+      );
+
+  double get totalSocietySavings => members.where((m) => m.isApproved).fold(0.0, (sum, m) => sum + m.savings);
+  double get totalSocietyShares => members.where((m) => m.isApproved).fold(0.0, (sum, m) => sum + m.shareValue);
+  double get totalSocietyExpenses => expenses.fold(0.0, (sum, e) => sum + e.amount);
+  double get totalSocietyCapital => (totalSocietySavings + totalSocietyShares) - totalSocietyExpenses;
+
+  String get bylawPdfName => policyDocs.firstWhere((d) => d.key == 'bylaw').fileName ?? '';
+  String get policy1PdfName => policyDocs.firstWhere((d) => d.key == 'saving').fileName ?? '';
+  String get policy2PdfName => policyDocs.firstWhere((d) => d.key == 'loan').fileName ?? '';
+
+  Future<void> loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+    isAmharic = prefs.getBool('melhik_is_amharic') ?? true;
+
+    try {
+      final mStr = prefs.getString('melhik_members');
+      if (mStr != null) {
+        members = (jsonDecode(mStr) as List).map((e) => MemberModel.fromJson(e)).toList();
+      }
+    } catch (_) {
+      members = [];
+    }
+
+    if (members.isEmpty || !members.any((m) => m.id == 'MS-0001')) {
+      members.insert(0, _defaultAdmin());
       await saveData();
     }
 
-    final pStr = prefs.getString('melhik_payments');
-    if (pStr != null) paymentRequests = (jsonDecode(pStr) as List).map((e) => PaymentRequestModel.fromJson(e)).toList();
+    try {
+      final pStr = prefs.getString('melhik_payments');
+      if (pStr != null) paymentRequests = (jsonDecode(pStr) as List).map((e) => PaymentRequestModel.fromJson(e)).toList();
 
-    final lStr = prefs.getString('melhik_loans');
-    if (lStr != null) loanRequests = (jsonDecode(lStr) as List).map((e) => LoanRequestModel.fromJson(e)).toList();
+      final lStr = prefs.getString('melhik_loans');
+      if (lStr != null) loanRequests = (jsonDecode(lStr) as List).map((e) => LoanRequestModel.fromJson(e)).toList();
 
-    final eStr = prefs.getString('melhik_expenses');
-    if (eStr != null) expenses = (jsonDecode(eStr) as List).map((e) => ExpenseModel.fromJson(e)).toList();
+      final eStr = prefs.getString('melhik_expenses');
+      if (eStr != null) expenses = (jsonDecode(eStr) as List).map((e) => ExpenseModel.fromJson(e)).toList();
 
-    final docStr = prefs.getString('melhik_policies');
-    if (docStr != null) policyDocs = (jsonDecode(docStr) as List).map((e) => PolicyDocModel.fromJson(e)).toList();
+      final docStr = prefs.getString('melhik_policies');
+      if (docStr != null) policyDocs = (jsonDecode(docStr) as List).map((e) => PolicyDocModel.fromJson(e)).toList();
+
+      final xlStr = prefs.getString('melhik_excels');
+      if (xlStr != null) excelDocs = (jsonDecode(xlStr) as List).map((e) => PolicyDocModel.fromJson(e)).toList();
+
+      final actStr = prefs.getString('melhik_xl_activities');
+      if (actStr != null) {
+        final decoded = jsonDecode(actStr) as Map<String, dynamic>;
+        memberExcelActivities = decoded.map(
+          (k, v) => MapEntry(k, (v as List).map((item) => Map<String, String>.from(item)).toList()),
+        );
+      }
+    } catch (_) {}
 
     notifyListeners();
   }
@@ -91,23 +127,33 @@ class SaccoProvider extends ChangeNotifier {
     await prefs.setString('melhik_loans', jsonEncode(loanRequests.map((e) => e.toJson()).toList()));
     await prefs.setString('melhik_expenses', jsonEncode(expenses.map((e) => e.toJson()).toList()));
     await prefs.setString('melhik_policies', jsonEncode(policyDocs.map((e) => e.toJson()).toList()));
+    await prefs.setString('melhik_excels', jsonEncode(excelDocs.map((e) => e.toJson()).toList()));
+    await prefs.setString('melhik_xl_activities', jsonEncode(memberExcelActivities));
     notifyListeners();
   }
 
   String? login(String idOrPhone, String pin) {
-    try {
-      final user = members.firstWhere(
-        (m) => (m.id.toLowerCase() == idOrPhone.trim().toLowerCase() || m.phone == idOrPhone.trim()) && m.pin == pin.trim(),
-      );
-      if (!user.isApproved) {
-        return isAmharic ? 'አባልነትዎ ገና በአስተዳዳሪ አልጸደቀም።' : 'Your membership is pending admin approval.';
-      }
-      currentUser = user;
-      notifyListeners();
-      return null;
-    } catch (_) {
-      return isAmharic ? 'የተሳሳተ መለያ ቁጥር ወይም PIN አስገብተዋል።' : 'Invalid Member ID/Phone or PIN.';
+    if (members.isEmpty) {
+      members.add(_defaultAdmin());
     }
+    final inputId = idOrPhone.trim().toLowerCase();
+    final inputPin = pin.trim();
+
+    for (final m in members) {
+      final matchId = m.id.trim().toLowerCase() == inputId;
+      final matchPhone = m.phone.trim() == inputId;
+      if ((matchId || matchPhone) && m.pin.trim() == inputPin) {
+        if (!m.isApproved) {
+          return isAmharic ? 'አባልነትዎ ገና በአስተዳዳሪ አልጸደቀም።' : 'Your membership is pending admin approval.';
+        }
+        currentUser = m;
+        notifyListeners();
+        return null;
+      }
+    }
+    return isAmharic
+        ? 'የተሳሳተ መለያ ቁጥር ወይም PIN! (ዋና አስተዳዳሪ: MS-0001 / PIN: 1234)'
+        : 'Invalid Member ID/Phone or PIN! (Admin: MS-0001 / PIN: 1234)';
   }
 
   void logout() {
@@ -154,85 +200,92 @@ class SaccoProvider extends ChangeNotifier {
   }
 
   Map<String, double> calculateLoan(double principal, int months, [double annualRate = 12.0]) {
-    if (principal <= 0 || months <= 0) {
-      return {'monthlyPayment': 0.0, 'totalInterest': 0.0, 'totalReturn': 0.0};
-    }
+    if (principal <= 0 || months <= 0) return {'monthlyPayment': 0.0, 'totalInterest': 0.0, 'totalReturn': 0.0};
     final monthlyRate = (annualRate / 100.0) / 12.0;
-    double balance = principal;
-    double totalInterest = 0.0;
+    double balance = principal, totalInterest = 0.0;
     final principalPerMonth = principal / months;
-
     for (int i = 0; i < months; i++) {
       totalInterest += balance * monthlyRate;
       balance -= principalPerMonth;
     }
-
     final totalReturn = principal + totalInterest;
-    return {
-      'monthlyPayment': totalReturn / months,
-      'totalInterest': totalInterest,
-      'totalReturn': totalReturn,
-    };
+    return {'monthlyPayment': totalReturn / months, 'totalInterest': totalInterest, 'totalReturn': totalReturn};
   }
 
-  Future<void> submitLoanRequest({
-    required String loanType,
-    required double amount,
-    required int months,
-    required String purpose,
-    required String guarantorId,
-  }) async {
+  Future<void> submitLoanRequest({required String loanType, required double amount, required int months, required String purpose, required String guarantorId}) async {
     final user = currentUser;
     if (user == null) return;
     final calc = calculateLoan(amount, months);
-    final req = LoanRequestModel(
+    loanRequests.add(LoanRequestModel(
       id: 'LN-${DateTime.now().millisecondsSinceEpoch}',
       memberId: user.id,
       memberName: user.fullNameAm.isNotEmpty ? user.fullNameAm : user.fullNameEn,
-      loanType: loanType,
-      amount: amount,
-      months: months,
-      monthlyPayment: calc['monthlyPayment'] ?? 0.0,
-      totalInterest: calc['totalInterest'] ?? 0.0,
-      totalReturn: calc['totalReturn'] ?? amount,
-      purpose: purpose,
-      guarantorId: guarantorId,
-      date: DateTime.now().toString().split(' ')[0],
-      isApproved: false,
-    );
-    loanRequests.add(req);
-    await saveData();
-  }
-
-  Future<void> submitLoan(LoanRequestModel req) async {
-    loanRequests.add(req);
-    await saveData();
-  }
-
-  Future<void> approveLoan(String loanId) async {
-    final idx = loanRequests.indexWhere((l) => l.id == loanId);
-    if (idx != -1 && !loanRequests[idx].isApproved) {
-      final loan = loanRequests[idx];
-      loan.isApproved = true;
-      final mIdx = members.indexWhere((m) => m.id == loan.memberId);
-      if (mIdx != -1) {
-        members[mIdx].loanTaken += loan.totalReturn;
-      }
-      await saveData();
-    }
-  }
-
-  Future<void> addExpense(ExpenseModel exp) async {
-    expenses.add(exp);
-    await saveData();
-  }
-
-  Future<void> updatePolicy(String key, String path, String name) async {
-    final idx = policyDocs.indexWhere((d) => d.key == key);
-    if (idx != -1) {
-      policyDocs[idx].filePath = path;
-      policyDocs[idx].fileName = name;
-      await saveData();
-    }
-  }
+loanType: loanType, amount: amount, months: months,
+monthlyPayment: calc['monthlyPayment'] ?? 0.0,
+totalInterest: calc['totalInterest'] ?? 0.0,
+totalReturn: calc['totalReturn'] ?? amount,
+purpose: purpose, guarantorId: guarantorId,
+date: DateTime.now().toString().split(' ')[0], isApproved: false,
+));
+await saveData();
+}
+Future approveLoan(String loanId) async {
+final idx = loanRequests.indexWhere((l) => l.id == loanId);
+if (idx != -1 && !loanRequests[idx].isApproved) {
+loanRequests[idx].isApproved = true;
+final mIdx = members.indexWhere((m) => m.id == loanRequests[idx].memberId);
+if (mIdx != -1) members[mIdx].loanTaken += loanRequests[idx].totalReturn;
+await saveData();
+}
+}
+Future addExpense(ExpenseModel exp) async {
+expenses.add(exp);
+await saveData();
+}
+Future updatePolicy(String key, String path, String name) async {
+final idx = policyDocs.indexWhere((d) => d.key == key);
+if (idx != -1) {
+policyDocs[idx].filePath = path;
+policyDocs[idx].fileName = name;
+await saveData();
+}
+}
+// የExcel/XLSM ፋይል ሲጫን የእያንዳንዱን አባል መረጃ በመለያ ቁጥሩ (ID) መሠረት ያነባል
+Future updateExcelDoc(String key, String path, String name) async {
+final idx = excelDocs.indexWhere((d) => d.key == key);
+if (idx != -1) {
+excelDocs[idx].filePath = path;
+excelDocs[idx].fileName = name;
+try {
+final content = await File(path).readAsString();
+final lines = content.split(RegExp(r'\r?\n')).where((l) => l.trim().isNotEmpty).toList();
+if (lines.length > 1) {
+final headers = lines.first.split(',').map((h) => h.trim()).toList();
+for (int i = 1; i < lines.length; i++) {
+final cols = lines[i].split(',').map((c) => c.trim().replaceAll('"', '')).toList();
+if (cols.isEmpty) continue;
+final memberId = cols[0].toUpperCase();
+if (memberId.startsWith('MS-')) {
+final rowMap = <String, String>{'category': excelDocs[idx].titleAm, 'date': DateTime.now().toString().split(' ')[0]};
+for (int c = 0; c < headers.length && c < cols.length; c++) {
+rowMap[headers[c]] = cols[c];
+}
+memberExcelActivities.putIfAbsent(memberId, () => []);
+memberExcelActivities[memberId]!.add(rowMap);
+final mIdx = members.indexWhere((m) => m.id.toUpperCase() == memberId);
+if (mIdx != -1 && cols.length > 1) {
+final val = double.tryParse(cols.last) ?? 0.0;
+if (key == 'xl_savings' && val > 0) members[mIdx].savings = val;
+if (key == 'xl_shares' && val > 0) members[mIdx].sharesCount = val.toInt();
+if (key == 'xl_loan_given' && val > 0) members[mIdx].loanTaken = val;
+if (key == 'xl_loan_paid' && val > 0) members[mIdx].loanPaid = val;
+if (key == 'xl_dividend' && val > 0) members[mIdx].dividend = val;
+}
+}
+}
+}
+} catch (_) {}
+await saveData();
+}
+}
 }
