@@ -64,6 +64,26 @@ class SaccoProvider extends ChangeNotifier {
         benRelationship: 'ባለቤት | Spouse',
       );
 
+  MemberModel _defaultDemoMember() => MemberModel(
+        id: 'MS-0002',
+        firstNameAm: 'አበበ', fatherNameAm: 'ከበደ', grandFatherNameAm: 'ተሰማ',
+        firstNameEn: 'Abebe', fatherNameEn: 'Kebede', grandFatherNameEn: 'Tesema',
+        dobEthiopian: '12/05/1986', dobGregorian: '20/01/1994', age: 32,
+        genderAm: 'ወንድ', genderEn: 'Male', faydaFan: '2222 3333 4444 5555',
+        phone: '0922000000', cityAm: 'አዲስ አበባ', cityEn: 'Addis Ababa',
+        subCityAm: 'ቦሌ', subCityEn: 'Bole', woredaAm: '03', woredaEn: '03',
+        occupation: 'የግል ድርጅት ሰራተኛ | Private Org Employee', pin: '1234',
+        isAdmin: false, isSuperAdmin: false, isApproved: true,
+        savings: 15000.0, sharesCount: 5,
+        benFirstNameAm: 'ትዕግስት', benFatherNameAm: 'አበበ', benGrandFatherNameAm: 'ከበደ',
+        benFirstNameEn: 'Tigist', benFatherNameEn: 'Abebe', benGrandFatherNameEn: 'Kebede',
+        benDobEthiopian: '05/08/1990', benDobGregorian: '13/04/1998', benAge: 28,
+        benGenderAm: 'ሴት', benGenderEn: 'Female', benFaydaFan: '6666 7777 8888 9999',
+        benPhone: '0933000000', benCityAm: 'አዲስ አበባ', benCityEn: 'Addis Ababa',
+        benSubCityAm: 'ቦሌ', benSubCityEn: 'Bole', benWoredaAm: '03', benWoredaEn: '03',
+        benRelationship: 'ባለቤት | Spouse',
+      );
+
   double get totalSocietySavings => members.where((m) => m.isApproved).fold(0.0, (sum, m) => sum + m.savings);
   double get totalSocietyShares => members.where((m) => m.isApproved).fold(0.0, (sum, m) => sum + m.shareValue);
   double get totalSocietyExpenses => expenses.fold(0.0, (sum, e) => sum + e.amount);
@@ -86,10 +106,16 @@ class SaccoProvider extends ChangeNotifier {
       members = [];
     }
 
-    if (members.isEmpty || !members.any((m) => m.id == 'MS-0001')) {
+    bool changed = false;
+    if (!members.any((m) => m.id == 'MS-0001')) {
       members.insert(0, _defaultAdmin());
-      await saveData();
+      changed = true;
     }
+    if (!members.any((m) => m.id == 'MS-0002')) {
+      members.add(_defaultDemoMember());
+      changed = true;
+    }
+    if (changed) await saveData();
 
     try {
       final pStr = prefs.getString('melhik_payments');
@@ -133,9 +159,9 @@ class SaccoProvider extends ChangeNotifier {
   }
 
   String? login(String idOrPhone, String pin) {
-    if (members.isEmpty) {
-      members.add(_defaultAdmin());
-    }
+    if (!members.any((m) => m.id == 'MS-0001')) members.insert(0, _defaultAdmin());
+    if (!members.any((m) => m.id == 'MS-0002')) members.add(_defaultDemoMember());
+
     final inputId = idOrPhone.trim().toLowerCase();
     final inputPin = pin.trim();
 
@@ -152,8 +178,8 @@ class SaccoProvider extends ChangeNotifier {
       }
     }
     return isAmharic
-        ? 'የተሳሳተ መለያ ቁጥር ወይም PIN! (ዋና አስተዳዳሪ: MS-0001 / PIN: 1234)'
-        : 'Invalid Member ID/Phone or PIN! (Admin: MS-0001 / PIN: 1234)';
+        ? 'የተሳሳተ መለያ ቁጥር ወይም PIN! (Admin: MS-0001 / 1234 | Member: MS-0002 / 1234)'
+        : 'Invalid ID/Phone or PIN! (Admin: MS-0001 / 1234 | Member: MS-0002 / 1234)';
   }
 
   void logout() {
@@ -187,39 +213,37 @@ class SaccoProvider extends ChangeNotifier {
       final mIdx = members.indexWhere((m) => m.id == req.memberId);
       if (mIdx != -1) {
         final effectiveAmount = req.netAmount;
-        if (req.type.contains('ቁጠባ') || req.type.contains('Saving')) {
-          members[mIdx].savings += effectiveAmount;
-        } else if (req.type.contains('እጣ') || req.type.contains('Share')) {
-          members[mIdx].sharesCount += (effectiveAmount ~/ 1000);
-        } else if (req.type.contains('ብድር') || req.type.contains('Loan')) {
-          members[mIdx].loanPaid += effectiveAmount;
-        }
-      }
-      await saveData();
-    }
-  }
-
-  Map<String, double> calculateLoan(double principal, int months, [double annualRate = 12.0]) {
-    if (principal <= 0 || months <= 0) return {'monthlyPayment': 0.0, 'totalInterest': 0.0, 'totalReturn': 0.0};
-    final monthlyRate = (annualRate / 100.0) / 12.0;
-    double balance = principal, totalInterest = 0.0;
-    final principalPerMonth = principal / months;
-    for (int i = 0; i < months; i++) {
-      totalInterest += balance * monthlyRate;
-      balance -= principalPerMonth;
-    }
-    final totalReturn = principal + totalInterest;
-    return {'monthlyPayment': totalReturn / months, 'totalInterest': totalInterest, 'totalReturn': totalReturn};
-  }
-
-  Future<void> submitLoanRequest({required String loanType, required double amount, required int months, required String purpose, required String guarantorId}) async {
-    final user = currentUser;
-    if (user == null) return;
-    final calc = calculateLoan(amount, months);
-    loanRequests.add(LoanRequestModel(
-      id: 'LN-${DateTime.now().millisecondsSinceEpoch}',
-      memberId: user.id,
-      memberName: user.fullNameAm.isNotEmpty ? user.fullNameAm : user.fullNameEn,
+if (req.type.contains('ቁጠባ') || req.type.contains('Saving')) {
+members[mIdx].savings += effectiveAmount;
+} else if (req.type.contains('እጣ') || req.type.contains('Share')) {
+members[mIdx].sharesCount += (effectiveAmount ~/ 1000);
+} else if (req.type.contains('ብድር') || req.type.contains('Loan')) {
+members[mIdx].loanPaid += effectiveAmount;
+}
+}
+await saveData();
+}
+}
+Map<String, double> calculateLoan(double principal, int months, [double annualRate = 12.0]) {
+if (principal <= 0 || months <= 0) return {'monthlyPayment': 0.0, 'totalInterest': 0.0, 'totalReturn': 0.0};
+final monthlyRate = (annualRate / 100.0) / 12.0;
+double balance = principal, totalInterest = 0.0;
+final principalPerMonth = principal / months;
+for (int i = 0; i < months; i++) {
+totalInterest += balance * monthlyRate;
+balance -= principalPerMonth;
+}
+final totalReturn = principal + totalInterest;
+return {'monthlyPayment': totalReturn / months, 'totalInterest': totalInterest, 'totalReturn': totalReturn};
+}
+Future submitLoanRequest({required String loanType, required double amount, required int months, required String purpose, required String guarantorId}) async {
+final user = currentUser;
+if (user == null) return;
+final calc = calculateLoan(amount, months);
+loanRequests.add(LoanRequestModel(
+id: 'LN-${DateTime.now().millisecondsSinceEpoch}',
+memberId: user.id,
+memberName: user.fullNameAm.isNotEmpty ? user.fullNameAm : user.fullNameEn,
 loanType: loanType, amount: amount, months: months,
 monthlyPayment: calc['monthlyPayment'] ?? 0.0,
 totalInterest: calc['totalInterest'] ?? 0.0,
@@ -250,7 +274,6 @@ policyDocs[idx].fileName = name;
 await saveData();
 }
 }
-// የExcel/XLSM ፋይል ሲጫን የእያንዳንዱን አባል መረጃ በመለያ ቁጥሩ (ID) መሠረት ያነባል
 Future updateExcelDoc(String key, String path, String name) async {
 final idx = excelDocs.indexWhere((d) => d.key == key);
 if (idx != -1) {
@@ -289,3 +312,4 @@ await saveData();
 }
 }
 }
+
