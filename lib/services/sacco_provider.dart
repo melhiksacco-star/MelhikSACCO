@@ -102,7 +102,7 @@ class SaccoProvider extends ChangeNotifier {
     try {
       final mStr = prefs.getString('melhik_members');
       if (mStr != null) {
-        members = (jsonDecode(mStr) as List).map((e) => MemberModel.fromJson(e)).toList();
+        members = (jsonDecode(mStr) as List).map((e) => MemberModel.fromJson(e as Map<String, dynamic>)).toList();
       }
     } catch (_) {
       members = [];
@@ -115,19 +115,29 @@ class SaccoProvider extends ChangeNotifier {
 
     try {
       final pStr = prefs.getString('melhik_payments');
-      if (pStr != null) paymentRequests = (jsonDecode(pStr) as List).map((e) => PaymentRequestModel.fromJson(e)).toList();
+      if (pStr != null) {
+        paymentRequests = (jsonDecode(pStr) as List).map((e) => PaymentRequestModel.fromJson(e as Map<String, dynamic>)).toList();
+      }
 
       final lStr = prefs.getString('melhik_loans');
-      if (lStr != null) loanRequests = (jsonDecode(lStr) as List).map((e) => LoanRequestModel.fromJson(e)).toList();
+      if (lStr != null) {
+        loanRequests = (jsonDecode(lStr) as List).map((e) => LoanRequestModel.fromJson(e as Map<String, dynamic>)).toList();
+      }
 
       final eStr = prefs.getString('melhik_expenses');
-      if (eStr != null) expenses = (jsonDecode(eStr) as List).map((e) => ExpenseModel.fromJson(e)).toList();
+      if (eStr != null) {
+        expenses = (jsonDecode(eStr) as List).map((e) => ExpenseModel.fromJson(e as Map<String, dynamic>)).toList();
+      }
 
       final docStr = prefs.getString('melhik_policies');
-      if (docStr != null) policyDocs = (jsonDecode(docStr) as List).map((e) => PolicyDocModel.fromJson(e)).toList();
+      if (docStr != null) {
+        policyDocs = (jsonDecode(docStr) as List).map((e) => PolicyDocModel.fromJson(e as Map<String, dynamic>)).toList();
+      }
 
       final xlStr = prefs.getString('melhik_excels');
-      if (xlStr != null) excelDocs = (jsonDecode(xlStr) as List).map((e) => PolicyDocModel.fromJson(e)).toList();
+      if (xlStr != null) {
+        excelDocs = (jsonDecode(xlStr) as List).map((e) => PolicyDocModel.fromJson(e as Map<String, dynamic>)).toList();
+      }
 
       final actStr = prefs.getString('melhik_xl_activities');
       if (actStr != null) {
@@ -199,14 +209,13 @@ class SaccoProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> registerMember(MemberModel newMember) async {
-    members.add(newMember);
-    await saveData();
-  }
-
-  Future<void> approveMember(String memberId) async {
-    final idx = members.indexWhere((m) => m.id == memberId);
-    if (idx != -1) {
+Future registerMember(MemberModel newMember) async {
+members.add(newMember);
+await saveData();
+}
+Future approveMember(String memberId) async {
+final idx = members.indexWhere((m) => m.id == memberId);
+if (idx != -1) {
 members[idx].isApproved = true;
 await saveData();
 }
@@ -321,11 +330,14 @@ if (cols.isEmpty) continue;
 tableRows.add(cols);
 final memberId = cols[0].toUpperCase();
 if (memberId.startsWith('MS-')) {
-final rowMap = <String, String>{'category': excelDocs[idx].titleAm, 'date': DateTime.now().toString().split(' ')[0]};
+final rowMap = <String, String>{
+'category': excelDocs[idx].titleAm,
+'date': DateTime.now().toString().split(' ')[0],
+};
 for (int c = 0; c < headers.length && c < cols.length; c++) {
 rowMap[headers[c]] = cols[c];
 }
-memberExcelActivities.putIfAbsent(memberId, () => []);
+memberExcelActivities.putIfAbsent(memberId, () => <Map<String, String>>[]);
 memberExcelActivities[memberId]!.add(rowMap);
 final mIdx = members.indexWhere((m) => m.id.toUpperCase() == memberId);
 if (mIdx != -1 && cols.length > 1) {
@@ -345,4 +357,3 @@ await saveData();
 }
 }
 }
-
