@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -67,65 +66,54 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     showDialog(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
-        title: const Text('ማሳሰቢያ / Notice', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-        content: Text(msg),
-        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('እሺ / OK'))],
+        backgroundColor: const Color(0xFF161B22),
+        title: const Text('ማሳሰቢያ / Notice', style: TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold)),
+        content: Text(msg, style: const TextStyle(color: Colors.white)),
+        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('እሺ / OK', style: TextStyle(color: Color(0xFFE5B822))))],
       ),
     );
   }
 
-  Future<String?> _cropPassportPhoto(String imagePath) async {
-    final boundaryKey = GlobalKey();
-    return await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: const Text('ጉርድ ፎቶውን ያስተካክሉ (Zoom & Drag)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('ፊቱን በሳጥኑ መሃል አድርገው ይቁረጡ (Recommended Size)', style: TextStyle(fontSize: 11, color: Colors.grey)),
-            const SizedBox(height: 10),
-            RepaintBoundary(
-              key: boundaryKey,
-              child: Container(
-                width: 220,
-                height: 220,
-                decoration: BoxDecoration(border: Border.all(color: Colors.teal, width: 2)),
-                child: InteractiveViewer(
-                  minScale: 1.0,
-                  maxScale: 5.0,
-                  child: Image.file(File(imagePath), fit: BoxFit.cover),
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(null), child: const Text('ሰርዝ')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
-            onPressed: () async {
-              try {
-                final boundary = boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-                if (boundary == null) return;
-                final ui.Image image = await boundary.toImage(pixelRatio: 400 / 220);
-                final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-                if (byteData != null) {
-                  final dir = await getApplicationDocumentsDirectory();
-                  final outPath = '${dir.path}/photo_${DateTime.now().millisecondsSinceEpoch}.png';
-                  await File(outPath).writeAsBytes(byteData.buffer.asUint8List());
-                  if (ctx.mounted) Navigator.of(ctx).pop(outPath);
-                }
-              } catch (_) {
-                if (ctx.mounted) Navigator.of(ctx).pop(imagePath);
-              }
-            },
-            child: const Text('ቁረጥ (Crop)'),
-          ),
-        ],
-      ),
-    );
+  // ሲስተሙ ራሱ ከፋይዳ ፊት ለፊት ምስል ላይ ጉርድ ፎቶውን በራስ-ሰር (Automatically) በ400x400 ይቆርጣል
+  Future<String> _autoCropFaydaPhoto(String imagePath) async {
+    try {
+      final bytes = await File(imagePath).readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final srcImage = frame.image;
+
+      final w = srcImage.width.toDouble();
+      final h = srcImage.height.toDouble();
+
+      // የፋይዳ ካርድ ጉርድ ፎቶ የሚገኝበት መደበኛ ቦታ (በግራ በኩል ከላይ ወደ ታች)
+      final cropLeft = w * 0.04;
+      final cropTop = h * 0.24;
+      final cropWidth = w * 0.27;
+      final cropHeight = h * 0.56;
+
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      const targetSize = 400.0;
+
+      canvas.drawImageRect(
+        srcImage,
+        Rect.fromLTWH(cropLeft, cropTop, cropWidth, cropHeight),
+        const Rect.fromLTWH(0, 0, targetSize, targetSize),
+        Paint()..filterQuality = FilterQuality.high,
+      );
+
+      final picture = recorder.endRecording();
+      final croppedImg = await picture.toImage(targetSize.toInt(), targetSize.toInt());
+      final byteData = await croppedImg.toByteData(format: ui.ImageByteFormat.png);
+
+      if (byteData != null) {
+        final dir = await getApplicationDocumentsDirectory();
+        final outPath = '${dir.path}/fayda_auto_${DateTime.now().millisecondsSinceEpoch}.png';
+        await File(outPath).writeAsBytes(byteData.buffer.asUint8List());
+        return outPath;
+      }
+    } catch (_) {}
+    return imagePath;
   }
 
   Future<void> _scanFaydaCard({required bool isMember, required bool isFront}) async {
@@ -141,18 +129,16 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
       if (isFront) {
         _parseFrontFayda(lines, fullText, isMember);
-        if (mounted) setState(() => _isScanning = false);
-        final croppedPath = await _cropPassportPhoto(picked.path);
-        if (croppedPath != null && mounted) {
+        final autoCropped = await _autoCropFaydaPhoto(picked.path);
+        if (mounted) {
           setState(() {
             if (isMember) {
-              _memberPhotoPath = croppedPath;
+              _memberPhotoPath = autoCropped;
             } else {
-              _benPhotoPath = croppedPath;
+              _benPhotoPath = autoCropped;
             }
           });
         }
-        return;
       } else {
         _parseBackFayda(lines, fullText, isMember);
       }
@@ -200,14 +186,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final enAddr = lines.where((l) => RegExp(r'[A-Za-z]').hasMatch(l) && !l.toUpperCase().contains('PHONE') && !l.toUpperCase().contains('ADDRESS')).toList();
 
     setState(() {
-if (isMember) {
-_phoneCtrl.text = phone;
-_cityAm.text = amAddr.isNotEmpty ? amAddr[0] : ''; _subCityAm.text = amAddr.length > 1 ? amAddr[1] : ''; _woredaAm.text = amAddr.length > 2 ? amAddr[2] : '';
-_cityEn.text = enAddr.isNotEmpty ? enAddr[0] : ''; _subCityEn.text = enAddr.length > 1 ? enAddr[1] : ''; _woredaEn.text = enAddr.length > 2 ? enAddr[2] : '';
-} else {
-_bphoneCtrl.text = phone;
-_bcityAm.text = amAddr.isNotEmpty ? amAddr[0] : ''; _bsubCityAm.text = amAddr.length > 1 ? amAddr[1] : ''; _bworedaAm.text = amAddr.length > 2 ? amAddr[2] : '';
-_bcityEn.text = enAddr.isNotEmpty ? enAddr[0] : ''; _bsubCityEn.text = enAddr.length > 1 ? enAddr[1] : ''; _bworedaEn.text = enAddr.length > 2 ? enAddr[2] : '';
+      if (isMember) {
+        _phoneCtrl.text = phone;
+        _cityAm.text = amAddr.isNotEmpty ? amAddr[0] : ''; _subCityAm.text = amAddr.length > 1 ? amAddr[1] : ''; _woredaAm.text = amAddr.length > 2 ? amAddr[2] : '';
+        _cityEn.text = enAddr.isNotEmpty ? enAddr[0] : ''; _subCityEn.text = enAddr.length > 1 ? enAddr[1] : ''; _woredaEn.text = enAddr.length > 2 ? enAddr[2] : '';
+      } else {
+        _bphoneCtrl.text = phone;
+        _bcityAm.text = amAddr.isNotEmpty ? amAddr[0] : ''; _bsubCityAm.text = amAddr.length > 1 ? amAddr[1] : ''; _bworedaAm.text = amAddr.length > 2 ? amAddr[2] : '';
+        _bcityEn.text = enAddr.isNotEmpty ? enAddr[0] : ''; _bsubCityEn.text = enAddr.length > 1 ? enAddr[1] : ''; _bworedaEn.text = enAddr.length > 2 ? enAddr[2] : '';
 }
 });
 }
@@ -264,17 +250,21 @@ Widget _lockedBox(TextEditingController ctrl, String label) {
 return TextFormField(
 controller: ctrl,
 readOnly: true,
-style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black87),
+style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
 decoration: InputDecoration(
 labelText: label,
-labelStyle: const TextStyle(fontSize: 11),
+labelStyle: const TextStyle(fontSize: 11, color: Colors.white70),
 filled: true,
-fillColor: Colors.grey.shade200,
-suffixIcon: const Icon(Icons.lock, size: 14, color: Colors.grey),
+fillColor: const Color(0xFF0D1117),
+suffixIcon: const Icon(Icons.lock, size: 13, color: Color(0xFFE5B822)),
 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+enabledBorder: OutlineInputBorder(
+borderRadius: BorderRadius.circular(8),
+borderSide: BorderSide(color: Colors.grey.shade800),
+),
 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
 ),
-validator: (v) => (v == null || v.trim().isEmpty) ? 'ያልተሟላ መረጃ - እባክዎ አሟሉ' : null,
+validator: (v) => (v == null || v.trim().isEmpty) ? 'እባክዎ ያሟሉ' : null,
 );
 }
 Widget _buildFaydaSection({
@@ -288,65 +278,114 @@ required TextEditingController cityAm, required TextEditingController cityEn,
 required TextEditingController subCityAm, required TextEditingController subCityEn,
 required TextEditingController woredaAm, required TextEditingController woredaEn,
 }) {
-return Card(
-elevation: 2,
+return Container(
 margin: const EdgeInsets.only(bottom: 16),
-child: Padding(
-padding: const EdgeInsets.all(12),
+padding: const EdgeInsets.all(14),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: Colors.grey.shade800),
+),
 child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
-Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.teal)),
+Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822))),
 const SizedBox(height: 10),
 Row(children: [
-Expanded(child: ElevatedButton.icon(onPressed: () => _scanFaydaCard(isMember: isMember, isFront: true), icon: const Icon(Icons.credit_card, size: 18), label: const Text('1. ፋይዳ ፊት (Front)', style: TextStyle(fontSize: 12)))),
+Expanded(
+child: ElevatedButton.icon(
+style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
+onPressed: () => _scanFaydaCard(isMember: isMember, isFront: true),
+icon: const Icon(Icons.credit_card, size: 17),
+label: const Text('1. ፋይዳ ፊት (Front)', style: TextStyle(fontSize: 12)),
+),
+),
 const SizedBox(width: 8),
-Expanded(child: ElevatedButton.icon(onPressed: () => _scanFaydaCard(isMember: isMember, isFront: false), icon: const Icon(Icons.qr_code, size: 18), label: const Text('2. ፋይዳ ጀርባ (Back)', style: TextStyle(fontSize: 12)))),
+Expanded(
+child: ElevatedButton.icon(
+style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
+onPressed: () => _scanFaydaCard(isMember: isMember, isFront: false),
+icon: const Icon(Icons.qr_code, size: 17),
+label: const Text('2. ፋይዳ ጀርባ (Back)', style: TextStyle(fontSize: 12)),
+),
+),
 ]),
-const SizedBox(height: 10),
+const SizedBox(height: 12),
 Center(
 child: Container(
-width: 90, height: 90,
-decoration: BoxDecoration(border: Border.all(color: Colors.teal), borderRadius: BorderRadius.circular(8)),
+width: 95, height: 95,
+decoration: BoxDecoration(
+color: const Color(0xFF0D1117),
+border: Border.all(color: const Color(0xFFE5B822), width: 1.5),
+borderRadius: BorderRadius.circular(10),
+),
 child: photoPath != null
-? ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.file(File(photoPath), fit: BoxFit.cover))
-: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.person, size: 36, color: Colors.grey), Text('ጉርድ ፎቶ', style: TextStyle(fontSize: 10))]),
+? ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(photoPath), fit: BoxFit.cover))
+: const Column(
+mainAxisAlignment: MainAxisAlignment.center,
+children: [
+Icon(Icons.person, size: 36, color: Color(0xFFE5B822)),
+Text('ጉርድ ፎቶ (Auto)', style: TextStyle(fontSize: 10, color: Colors.white70)),
+],
 ),
 ),
-const SizedBox(height: 10),
+),
+const SizedBox(height: 12),
+// አማርኛ እና እንግሊዝኛ ጎን ለጎን (Side-by-Side)
 Row(children: [
-Expanded(child: _lockedBox(fAm, 'ስም')), const SizedBox(width: 6),
-Expanded(child: _lockedBox(mAm, 'የአባት ስም')), const SizedBox(width: 6),
-Expanded(child: _lockedBox(lAm, 'የአያት ስም')),
+Expanded(child: _lockedBox(fAm, 'ስም (አማርኛ)')),
+const SizedBox(width: 8),
+Expanded(child: _lockedBox(fEn, 'First Name (EN)')),
 ]),
 const SizedBox(height: 6),
 Row(children: [
-Expanded(child: _lockedBox(fEn, 'First Name')), const SizedBox(width: 6),
-Expanded(child: _lockedBox(mEn, 'Father Name')), const SizedBox(width: 6),
-Expanded(child: _lockedBox(lEn, 'Grandfather')),
+Expanded(child: _lockedBox(mAm, 'የአባት ስም (አማርኛ)')),
+const SizedBox(width: 8),
+Expanded(child: _lockedBox(mEn, 'Father Name (EN)')),
 ]),
 const SizedBox(height: 6),
 Row(children: [
-Expanded(flex: 3, child: _lockedBox(dobEt, 'የትውልድ ቀን (EC)')), const SizedBox(width: 6),
-Expanded(flex: 3, child: _lockedBox(dobGr, 'DOB (GC)')), const SizedBox(width: 6),
-Expanded(flex: 2, child: _lockedBox(ageCtrl, 'እድሜ')),
+Expanded(child: _lockedBox(lAm, 'የአያት ስም (አማርኛ)')),
+const SizedBox(width: 8),
+Expanded(child: _lockedBox(lEn, 'Grandfather (EN)')),
 ]),
 const SizedBox(height: 6),
 Row(children: [
-Expanded(flex: 2, child: _lockedBox(sexAm, 'ጾታ')), const SizedBox(width: 6),
-Expanded(flex: 2, child: _lockedBox(sexEn, 'Sex')), const SizedBox(width: 6),
+Expanded(flex: 3, child: _lockedBox(dobEt, 'የትውልድ ቀን (EC)')),
+const SizedBox(width: 6),
+Expanded(flex: 3, child: _lockedBox(dobGr, 'DOB (GC)')),
+const SizedBox(width: 6),
+Expanded(flex: 2, child: _lockedBox(ageCtrl, 'ዕድሜ')),
+]),
+const SizedBox(height: 6),
+Row(children: [
+Expanded(flex: 2, child: _lockedBox(sexAm, 'ጾታ')),
+const SizedBox(width: 6),
+Expanded(flex: 2, child: _lockedBox(sexEn, 'Sex')),
+const SizedBox(width: 6),
 Expanded(flex: 4, child: _lockedBox(fanCtrl, 'FAN Number')),
 ]),
 const SizedBox(height: 6),
 _lockedBox(phoneCtrl, 'ስልክ ቁጥር / Phone Number'),
 const SizedBox(height: 6),
-Row(children: [Expanded(child: _lockedBox(cityAm, 'ከተማ')), const SizedBox(width: 6), Expanded(child: _lockedBox(cityEn, 'City'))]),
+Row(children: [
+Expanded(child: _lockedBox(cityAm, 'ከተማ (አማርኛ)')),
+const SizedBox(width: 8),
+Expanded(child: _lockedBox(cityEn, 'City (EN)')),
+]),
 const SizedBox(height: 6),
-Row(children: [Expanded(child: _lockedBox(subCityAm, 'ክፍለ ከተማ')), const SizedBox(width: 6), Expanded(child: _lockedBox(subCityEn, 'Sub-City'))]),
+Row(children: [
+Expanded(child: _lockedBox(subCityAm, 'ክፍለ ከተማ (አማርኛ)')),
+const SizedBox(width: 8),
+Expanded(child: _lockedBox(subCityEn, 'Sub-City (EN)')),
+]),
 const SizedBox(height: 6),
-Row(children: [Expanded(child: _lockedBox(woredaAm, 'ወረዳ')), const SizedBox(width: 6), Expanded(child: _lockedBox(woredaEn, 'Woreda'))]),
+Row(children: [
+Expanded(child: _lockedBox(woredaAm, 'ወረዳ (አማርኛ)')),
+const SizedBox(width: 8),
+Expanded(child: _lockedBox(woredaEn, 'Woreda (EN)')),
+]),
 ],
-),
 ),
 );
 }
@@ -356,7 +395,7 @@ _showAlert('ያልተሟሉ መረጃዎች አሉ። እባክዎ ሁሉንም 
 return;
 }
 if (_memberPhotoPath == null || _benPhotoPath == null || _receiptImagePath == null) {
-_showAlert('እባክዎ የአባል ፎቶ፣ የወራሽ ፎቶ እና የክፍያ ደረሰኝ ስክሪንሾት መግባታቸውን ያረጋግጡ!');
+_showAlert('እባክዎ የአባል ፋይዳ፣ የወራሽ ፋይዳ እና የክፍያ ደረሰኝ ስክሪንሾት መግባታቸውን ያረጋግጡ!');
 return;
 }
 final provider = Provider.of(context, listen: false);
@@ -402,9 +441,14 @@ ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ምዝገባ 
 @override
 Widget build(BuildContext context) {
 return Scaffold(
-appBar: AppBar(title: const Text('የአዲስ አባል ምዝገባ (Fayda & Payment)')),
+backgroundColor: const Color(0xFF0D1117),
+appBar: AppBar(
+backgroundColor: const Color(0xFF161B22),
+foregroundColor: const Color(0xFFE5B822),
+title: const Text('የአዲስ አባል ምዝገባ (Sign Up)'),
+),
 body: _isScanning
-? const Center(child: CircularProgressIndicator())
+? const Center(child: CircularProgressIndicator(color: Color(0xFFE5B822)))
 : Form(
 key: _formKey,
 child: ListView(
@@ -416,28 +460,45 @@ fAm: _fNameAm, mAm: _mNameAm, lAm: _lNameAm, fEn: _fNameEn, mEn: _mNameEn, lEn: 
 dobEt: _dobEt, dobGr: _dobGr, ageCtrl: _ageCtrl, sexAm: _sexAm, sexEn: _sexEn, fanCtrl: _fanCtrl,
 phoneCtrl: _phoneCtrl, cityAm: _cityAm, cityEn: _cityEn, subCityAm: _subCityAm, subCityEn: _subCityEn, woredaAm: _woredaAm, woredaEn: _woredaEn,
 ),
-Card(
+Container(
 margin: const EdgeInsets.only(bottom: 16),
-child: Padding(
-padding: const EdgeInsets.all(12),
+padding: const EdgeInsets.all(14),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: Colors.grey.shade800),
+),
 child: Column(
 children: [
 DropdownButtonFormField(
+dropdownColor: const Color(0xFF161B22),
+style: const TextStyle(color: Colors.white, fontSize: 13),
 value: _selectedOccupation,
-hint: const Text('ምረጡ... (የሥራ ዘርፍ)'),
-items: _occupations.map((o) => DropdownMenuItem(value: o, child: Text(o, style: const TextStyle(fontSize: 13)))).toList(),
+hint: const Text('ምረጡ... (የሥራ ዘርፍ)', style: TextStyle(color: Colors.white70)),
+items: _occupations.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
 onChanged: (v) => setState(() => _selectedOccupation = v),
 validator: (v) => v == null ? 'እባክዎ የሥራ ዘርፍ ይምረጡ' : null,
-decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'የሥራ ዘርፍ / Occupation'),
+decoration: const InputDecoration(
+border: OutlineInputBorder(),
+labelText: 'የሥራ ዘርፍ / Occupation',
+labelStyle: TextStyle(color: Color(0xFFE5B822)),
+),
 ),
 const SizedBox(height: 10),
 TextFormField(
-controller: _pinCtrl, obscureText: true, keyboardType: TextInputType.number, maxLength: 4,
-decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'የይለፍ ቃል (4 አሃዝ PIN)'),
+controller: _pinCtrl,
+obscureText: true,
+keyboardType: TextInputType.number,
+maxLength: 4,
+style: const TextStyle(color: Colors.white),
+decoration: const InputDecoration(
+border: OutlineInputBorder(),
+labelText: 'የይለፍ ቃል (4 አሃዝ PIN)',
+labelStyle: TextStyle(color: Color(0xFFE5B822)),
+),
 validator: (v) => (v == null || v.length != 4) ? '4 አሃዝ PIN ያስገቡ' : null,
 ),
 ],
-),
 ),
 ),
 _buildFaydaSection(
@@ -446,33 +507,46 @@ fAm: _bfNameAm, mAm: _bmNameAm, lAm: _blNameAm, fEn: _bfNameEn, mEn: _bmNameEn, 
 dobEt: _bdobEt, dobGr: _bdobGr, ageCtrl: _bageCtrl, sexAm: _bsexAm, sexEn: _bsexEn, fanCtrl: _bfanCtrl,
 phoneCtrl: _bphoneCtrl, cityAm: _bcityAm, cityEn: _bcityEn, subCityAm: _bsubCityAm, subCityEn: _bsubCityEn, woredaAm: _bworedaAm, woredaEn: _bworedaEn,
 ),
-Card(
+Container(
 margin: const EdgeInsets.only(bottom: 16),
-child: Padding(
-padding: const EdgeInsets.all(12),
+padding: const EdgeInsets.all(14),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: Colors.grey.shade800),
+),
 child: DropdownButtonFormField(
+dropdownColor: const Color(0xFF161B22),
+style: const TextStyle(color: Colors.white, fontSize: 13),
 value: _selectedRelation,
-hint: const Text('የወራሽ ዝምድና አይነት ምረጡ...'),
-items: _relationships.map((r) => DropdownMenuItem(value: r, child: Text(r, style: const TextStyle(fontSize: 13)))).toList(),
+hint: const Text('የወራሽ ዝምድና አይነት ምረጡ...', style: TextStyle(color: Colors.white70)),
+items: _relationships.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
 onChanged: (v) => setState(() => _selectedRelation = v),
 validator: (v) => v == null ? 'እባክዎ የዝምድና አይነት ይምረጡ' : null,
-decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'የዝምድና አይነት / Relationship'),
+decoration: const InputDecoration(
+border: OutlineInputBorder(),
+labelText: 'የዝምድና አይነት / Relationship',
+labelStyle: TextStyle(color: Color(0xFFE5B822)),
 ),
 ),
 ),
-Card(
-elevation: 2,
+Container(
 margin: const EdgeInsets.only(bottom: 20),
-child: Padding(
-padding: const EdgeInsets.all(12),
+padding: const EdgeInsets.all(14),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: Colors.grey.shade800),
+),
 child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
-const Text('ሐ. የክፍያ ደረሰኝ (Payment Receipt Screenshot)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.teal)),
+const Text('ሐ. የክፍያ ደረሰኝ (Payment Receipt Screenshot)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822))),
 const SizedBox(height: 10),
 SizedBox(
 width: double.infinity,
 child: ElevatedButton.icon(
+style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
 onPressed: _scanPaymentReceipt,
 icon: const Icon(Icons.receipt_long),
 label: const Text('የክፍያ ደረሰኝ Screenshot አስገባ'),
@@ -488,16 +562,20 @@ const SizedBox(height: 8),
 Row(children: [
 Expanded(child: _lockedBox(_grossAmountCtrl, 'ጠቅላላ ክፍያ (Gross)')),
 const SizedBox(width: 6),
-Expanded(child: _lockedBox(_serviceChargeCtrl, 'የባንክ አገልግሎት (Fee)')),
+Expanded(child: _lockedBox(_serviceChargeCtrl, 'የባንክ ክፍያ (Fee)')),
 const SizedBox(width: 6),
 Expanded(child: _lockedBox(_netAmountCtrl, 'የተጣራ ክፍያ (Net)')),
 ]),
 ],
 ),
 ),
-),
 ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+style: ElevatedButton.styleFrom(
+backgroundColor: const Color(0xFF0F6B4B),
+foregroundColor: const Color(0xFFE5B822),
+side: const BorderSide(color: Color(0xFFE5B822), width: 1.2),
+padding: const EdgeInsets.symmetric(vertical: 14),
+),
 onPressed: _submitRegistration,
 child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
 ),
@@ -507,3 +585,4 @@ child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit
 );
 }
 }
+
