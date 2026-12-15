@@ -34,8 +34,8 @@ class _HomeScreenState extends State<HomeScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDlgState) {
+      builder: (BuildContext ctx) => StatefulBuilder(
+        builder: (BuildContext ctx, StateSetter setDlgState) {
           void parseText(String text, List<String> lines) {
             final foundDate = RegExp(r'\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\b').firstMatch(text)?.group(0) ?? '';
             final foundRef = RegExp(r'\b(FT\w{8,14}|[A-Z0-9]{10,16})\b').firstMatch(text.toUpperCase())?.group(0) ?? '';
@@ -182,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isAm ? 'ሰርዝ' : 'Cancel')),
+              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(isAm ? 'ሰርዝ' : 'Cancel')),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: const Color(0xFFE5B822)),
                 onPressed: () {
@@ -194,7 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     return;
                   }
                   context.read<SaccoProvider>().submitPayment(PaymentRequestModel(
-                        id: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
+id: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
 memberId: user.id,
 memberName: user.fullNameAm.isNotEmpty ? user.fullNameAm : user.fullNameEn,
 type: selectedType,
@@ -206,7 +206,7 @@ paymentDate: dateCtrl.text,
 receiptImagePath: receiptPath,
 isApproved: false,
 ));
-Navigator.pop(ctx);
+Navigator.of(ctx).pop();
 ScaffoldMessenger.of(context).showSnackBar(
 SnackBar(content: Text(isAm ? 'ክፍያው ለአስተዳዳሪ ማረጋገጫ ተልኳል!' : 'Payment sent for admin approval!')),
 );
@@ -243,13 +243,13 @@ if (user.isAdmin)
 IconButton(
 icon: const Icon(Icons.admin_panel_settings),
 tooltip: 'Admin',
-onPressed: () => Navigator.push(context, MaterialPageRoute(builder: () => const AdminScreen())),
+onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (BuildContext ctx) => const AdminScreen())),
 ),
 IconButton(
 icon: const Icon(Icons.logout),
 onPressed: () {
 provider.logout();
-Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: () => const LoginScreen()), (route) => false);
+Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (BuildContext ctx) => const LoginScreen()), (route) => false);
 },
 ),
 ],
