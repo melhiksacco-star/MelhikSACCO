@@ -1,203 +1,164 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../l10n/app_strings.dart';
 import '../services/sacco_provider.dart';
-import '../theme/app_theme.dart';
 import 'login_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
-
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
-  int _currentPage = 0;
-
-  void _goToLogin() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
+  int _currentIndex = 0;
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SaccoProvider>();
-    final strings = AppStrings(provider.isAmharic);
+    final isAm = provider.isAmharic;
 
     final List<Map<String, dynamic>> slides = [
       {
         'icon': Icons.savings_rounded,
-        'title': provider.isAmharic ? 'አስተማማኝ እና ትርፋማ ቁጠባ' : 'Safe & Profitable Savings',
-        'desc': provider.isAmharic
-            ? 'በመልሕቅ ገንዘብ ቁጠባና ብድር ኅብረት ሥራ ማኅበር ዛሬ ይቆጥቡ፣ የነገ እረፍትዎን ያረጋግጡ።'
-            : "Save today with Melhik SACCO and secure your tomorrow's financial peace.",
+        'title': isAm ? 'እንኳን ወደ መልህቅ SACCO በደህና መጡ' : 'Welcome to Melhik SACCO',
+        'desc': isAm
+            ? 'አስተማማኝ ቁጠባ፣ ፈጣን ብድር እና ፍትሃዊ የትርፍ ክፍፍል በዘመናዊ ዲጂታል ሥርዓት።'
+            : 'Reliable savings, fast loans, and fair dividends powered by a modern digital system.',
       },
       {
-        'icon': Icons.pie_chart_rounded,
-        'title': provider.isAmharic ? 'የባለቤትነት ዕጣ (Shares)' : 'Cooperative Share Ownership',
-        'desc': provider.isAmharic
-            ? '1 ሼር በ 1,000 ብር በመግዛት የማኅበሩ ባለቤት እና የዓመታዊ ትርፍ ክፍፍል ተጠቃሚ ይሁኑ።'
-            : 'Buy shares at 1,000 ETB each to become a co-owner and earn annual dividends.',
+        'icon': Icons.verified_user_rounded,
+        'title': isAm ? 'በፋይዳ መታወቂያ የተደገፈ ምዝገባ' : 'Fayda Digital ID Registration',
+        'desc': isAm
+            ? 'የአባልነት እና የወራሽ መረጃዎን ከብሔራዊ ፋይዳ መታወቂያዎ ላይ በቀላሉ እና በትክክል ይመዝገቡ።'
+            : 'Register your member and beneficiary details accurately using your National Fayda ID.',
       },
       {
-        'icon': Icons.account_balance_rounded,
-        'title': provider.isAmharic ? 'ፈጣን እና ፍትሐዊ ብድር' : 'Fast & Fair Loan Access',
-        'desc': provider.isAmharic
-            ? 'በቆጠቡት ገንዘብ እስከ 3 እጥፍ የሚደርስ ብድር በዝቅተኛ ወለድ እና በቀላል አሰራር ያግኙ።'
-            : 'Access loans up to 3x your savings balance with transparent terms and low interest.',
+        'icon': Icons.account_balance_wallet_rounded,
+        'title': isAm ? 'ግልጽ የሂሳብ እንቅስቃሴ' : 'Transparent Financial Tracking',
+        'desc': isAm
+            ? 'ቁጠባዎን፣ እጣዎን፣ ብድርዎን እና የትርፍ ክፍፍልዎን በማንኛውም ጊዜ በቀጥታ ይከታተሉ።'
+            : 'Track your savings, shares, loans, and dividends anytime with full transparency.',
       },
     ];
 
+    void goToLogin() {
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
+    }
+
     return Scaffold(
+      backgroundColor: const Color(0xFF0D1117),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: Column(
             children: [
+              // ከላይ: ቋንቋ መቀየሪያ እና "ዝለል / Skip"
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.asset(
-                          'assets/logo.png',
-                          width: 34,
-                          height: 34,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Icon(
-                            Icons.anchor_rounded,
-                            color: AppTheme.gold,
-                            size: 28,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        strings.appBrand,
-                        style: const TextStyle(
-                          color: AppTheme.gold,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.1,
-                        ),
-                      ),
-                    ],
-                  ),
                   TextButton.icon(
                     onPressed: provider.toggleLanguage,
-                    icon: const Icon(Icons.language, color: AppTheme.gold, size: 18),
+                    icon: const Icon(Icons.language, color: Color(0xFFE5B822), size: 18),
                     label: Text(
-                      strings.langToggleLabel,
-                      style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w600),
+                      isAm ? 'English' : 'አማርኛ',
+                      style: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: goToLogin,
+                    child: Text(
+                      isAm ? 'ዝለል' : 'Skip',
+                      style: const TextStyle(color: Colors.white70, fontSize: 15, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+
+              // መሃል: ስላይዶች
               Expanded(
                 child: PageView.builder(
                   controller: _pageController,
                   itemCount: slides.length,
-                  onPageChanged: (index) => setState(() => _currentPage = index),
-                  itemBuilder: (context, index) {
-                    final item = slides[index];
+                  onPageChanged: (idx) => setState(() => _currentIndex = idx),
+                  itemBuilder: (_, i) {
+                    final item = slides[i];
                     return Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
-                          width: 130,
-                          height: 130,
+                          padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
-                            color: AppTheme.cardNavy,
+                            color: const Color(0xFF0F6B4B).withValues(alpha: 0.2),
                             shape: BoxShape.circle,
-                            border: Border.all(color: AppTheme.gold.withOpacity(0.5), width: 2),
+                            border: Border.all(color: const Color(0xFFE5B822), width: 1.5),
                           ),
-                          child: Icon(
-                            item['icon'] as IconData,
-                            size: 64,
-                            color: AppTheme.gold,
-                          ),
+                          child: Icon(item['icon'] as IconData, size: 70, color: const Color(0xFFE5B822)),
                         ),
-                        const SizedBox(height: 36),
+                        const SizedBox(height: 28),
                         Text(
                           item['title'] as String,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.textWhite,
-                          ),
+                          style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 14),
                         Text(
                           item['desc'] as String,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: AppTheme.textMuted,
-                            height: 1.5,
-                          ),
+                          style: const TextStyle(color: Colors.white70, fontSize: 14, height: 1.5),
                         ),
                       ],
                     );
                   },
                 ),
               ),
+
+              // ነጥቦች (Indicators)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
                   slides.length,
-                  (index) => AnimatedContainer(
+                  (i) => AnimatedContainer(
                     duration: const Duration(milliseconds: 250),
                     margin: const EdgeInsets.symmetric(horizontal: 4),
                     height: 8,
-                    width: _currentPage == index ? 26 : 8,
+                    width: _currentIndex == i ? 24 : 8,
                     decoration: BoxDecoration(
-                      color: _currentPage == index ? AppTheme.gold : AppTheme.cardNavyLight,
-                      borderRadius: BorderRadius.circular(8),
+                      color: _currentIndex == i ? const Color(0xFFE5B822) : Colors.grey.shade700,
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 28),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TextButton(
-                    onPressed: _goToLogin,
-                    child: Text(
-                      strings.skip,
-                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 15),
-                    ),
+              const SizedBox(height: 20),
+
+              // ከታች: "ቀጣይ / Next" (በአንድ ቋንቋ ብቻ)
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F6B4B),
+                    foregroundColor: const Color(0xFFE5B822),
+                    side: const BorderSide(color: Color(0xFFE5B822), width: 1.2),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  ElevatedButton(
-                    onPressed: () {
-                      if (_currentPage < slides.length - 1) {
-                        _pageController.nextPage(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeInOut,
-                        );
-                      } else {
-                        _goToLogin();
-                      }
-                    },
-                    child: Text(
-                      _currentPage == slides.length - 1 ? strings.getStarted : strings.next,
-                    ),
+                  onPressed: () {
+                    if (_currentIndex < slides.length - 1) {
+                      _pageController.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+                    } else {
+                      goToLogin();
+                    }
+                  },
+                  child: Text(
+                    _currentIndex == slides.length - 1
+                        ? (isAm ? 'ጀምር' : 'Get Started')
+                        : (isAm ? 'ቀጣይ' : 'Next'),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
-                ],
+                ),
               ),
+              const SizedBox(height: 12),
             ],
           ),
         ),
