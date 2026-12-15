@@ -38,7 +38,6 @@ class _LoansScreenState extends State<LoansScreen> {
     final exceedsLimit = enteredAmount > maxAllowed;
     final calc = provider.calculateLoan(enteredAmount > 0 ? enteredAmount : 0.0, _months);
 
-    // የማኅበሩ ሌሎች የጸደቁ አባላት (ለዋስትና Dropdown)
     final eligibleGuarantors = provider.members
         .where((m) => m.isApproved && m.id != user.id)
         .toList();
@@ -50,14 +49,12 @@ class _LoansScreenState extends State<LoansScreen> {
       } catch (_) {}
     }
 
-    // ለዚህ አባል የመጡ የዋስትና ጥያቄዎች
     final incomingGuarantorRequests = provider.loanRequests
         .where((l) => l.guarantorId.toUpperCase() == user.id.toUpperCase())
         .toList()
         .reversed
         .toList();
 
-    // የአባሉ የራሱ የብድር ጥያቄዎች
     final myLoans = provider.loanRequests
         .where((l) => l.memberId.toUpperCase() == user.id.toUpperCase())
         .toList()
@@ -84,7 +81,6 @@ class _LoansScreenState extends State<LoansScreen> {
           MemberHeaderBanner(member: user),
           const SizedBox(height: 14),
 
-          // 1. ለእርስዎ የመጡ የዋስትና ጥያቄዎች (Approval / Rejection Inbox)
           if (incomingGuarantorRequests.isNotEmpty) ...[
             Text(
               isAm ? 'ለእርስዎ የቀረቡ የዋስትና ጥያቄዎች' : 'Incoming Guarantor Requests',
@@ -156,7 +152,6 @@ class _LoansScreenState extends State<LoansScreen> {
             const SizedBox(height: 12),
           ],
 
-          // 2. የብድር መጠየቂያ ቅጽ
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -219,9 +214,9 @@ class _LoansScreenState extends State<LoansScreen> {
                   decoration: InputDecoration(
                     labelText: isAm ? 'የብድር መጠን (ብር)' : 'Loan Amount (ETB)',
                     labelStyle: const TextStyle(color: Color(0xFFE5B822)),
-errorText: exceedsLimit
-? (isAm
-? 'ካለዎት ቁጠባ 3 እጥፍ (${maxAllowed.toStringAsFixed(2)} ብር) በላይ ማስገባት አይችሉም!'
+                    errorText: exceedsLimit
+                        ? (isAm
+                            ? 'ካለዎት ቁጠባ 3 እጥፍ (${maxAllowed.toStringAsFixed(2)} ብር) በላይ ማስገባት አይችሉም!'
 : 'Cannot exceed 3x your savings (${maxAllowed.toStringAsFixed(2)} ETB)!')
 : null,
 border: const OutlineInputBorder(),
@@ -267,7 +262,6 @@ border: const OutlineInputBorder(),
 ),
 ),
 const SizedBox(height: 14),
-// የዋስትና ምርጫ (ከማኅበሩ አባል Dropdown ወይም ከውጭ)
 Text(
 isAm ? 'የዋስትና መረጃ (Guarantor)' : 'Guarantor Information',
 style: const TextStyle(color: Color(0xFFE5B822), fontSize: 13, fontWeight: FontWeight.bold),
@@ -278,20 +272,20 @@ children: [
 Expanded(
 child: ChoiceChip(
 label: Text(isAm ? 'የማኅበሩ አባል' : 'Society Member'),
-selected: isSocietyGuarantor,
+selected: _isSocietyGuarantor,
 selectedColor: const Color(0xFF0F6B4B),
 labelStyle: const TextStyle(color: Colors.white, fontSize: 12),
-onSelected: () => setState(() => _isSocietyGuarantor = true),
+onSelected: (bool _) => setState(() => _isSocietyGuarantor = true),
 ),
 ),
 const SizedBox(width: 8),
 Expanded(
 child: ChoiceChip(
 label: Text(isAm ? 'ሌላ ዋስ / ንብረት' : 'External / Collateral'),
-selected: !isSocietyGuarantor,
+selected: !_isSocietyGuarantor,
 selectedColor: const Color(0xFF0F6B4B),
 labelStyle: const TextStyle(color: Colors.white, fontSize: 12),
-onSelected: () => setState(() {
+onSelected: (bool _) => setState(() {
 _isSocietyGuarantor = false;
 _selectedGuarantorId = null;
 }),
@@ -319,7 +313,6 @@ labelStyle: const TextStyle(color: Color(0xFFE5B822)),
 border: const OutlineInputBorder(),
 ),
 ),
-// የዋሱ ሙሉ መረጃ ከስር ይወጣል
 if (selectedGuarantor != null) ...[
 const SizedBox(height: 10),
 Container(
