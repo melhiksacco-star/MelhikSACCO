@@ -429,23 +429,22 @@ if (missing.isNotEmpty) {
 _showAlert('ከደረሰኙ ላይ የሚከተሉት መረጃዎች አልተሟሉም፦\n• ${missing.join('\n• ')}\n\nእባክዎ ግልጽ የሆነ የደረሰኝ ፎቶ ወይም PDF በማስገባት ያሟሉ!');
 }
 }
-// የክፍያ ደረሰኝ ፎቶ (Screenshot) ወይም PDF መቀበያ
 Future _pickPaymentReceipt() async {
 final choice = await showModalBottomSheet(
 context: context,
 backgroundColor: const Color(0xFF161B22),
-builder: (ctx) => SafeArea(
+builder: (BuildContext ctx) => SafeArea(
 child: Wrap(
 children: [
 ListTile(
 leading: const Icon(Icons.image, color: Color(0xFFE5B822)),
 title: const Text('የደረሰኝ ፎቶ / Screenshot ምረጥ', style: TextStyle(color: Colors.white)),
-onTap: () => Navigator.pop(ctx, 'image'),
+onTap: () => Navigator.of(ctx).pop('image'),
 ),
 ListTile(
 leading: const Icon(Icons.picture_as_pdf, color: Colors.redAccent),
 title: const Text('የደረሰኝ PDF ፋይል ምረጥ', style: TextStyle(color: Colors.white)),
-onTap: () => Navigator.pop(ctx, 'pdf'),
+onTap: () => Navigator.of(ctx).pop('pdf'),
 ),
 ],
 ),
@@ -709,9 +708,22 @@ ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ምዝገባ 
 }
 @override
 Widget build(BuildContext context) {
+final provider = context.watch();
+final isAm = provider.isAmharic;
 return Scaffold(
 backgroundColor: const Color(0xFF0D1117),
-appBar: AppBar(backgroundColor: const Color(0xFF161B22), foregroundColor: const Color(0xFFE5B822), title: const Text('የአዲስ አባል ምዝገባ (Sign Up)')),
+appBar: AppBar(
+backgroundColor: const Color(0xFF161B22),
+foregroundColor: const Color(0xFFE5B822),
+title: Text(isAm ? 'የአዲስ አባል ምዝገባ (Sign Up)' : 'New Member Sign Up'),
+actions: [
+TextButton.icon(
+onPressed: provider.toggleLanguage,
+icon: const Icon(Icons.language, color: Color(0xFFE5B822), size: 18),
+label: Text(isAm ? 'EN' : 'አማ', style: const TextStyle(color: Colors.white, fontSize: 12)),
+),
+],
+),
 body: _isScanning
 ? const Center(child: CircularProgressIndicator(color: Color(0xFFE5B822)))
 : Form(
@@ -818,4 +830,3 @@ child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit
 );
 }
 }
-
