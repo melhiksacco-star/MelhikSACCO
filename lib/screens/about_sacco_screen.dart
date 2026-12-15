@@ -1,146 +1,117 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
-import '../l10n/app_strings.dart';
+import '../models/sacco_models.dart';
 import '../services/sacco_provider.dart';
-import '../theme/app_theme.dart';
 import '../widgets/member_header_banner.dart';
 
 class AboutSaccoScreen extends StatelessWidget {
   const AboutSaccoScreen({super.key});
 
+  Future<void> _openPolicyPdf(BuildContext context, PolicyDocModel doc, bool isAm) async {
+    if (doc.filePath == null || doc.filePath!.isEmpty || !File(doc.filePath!).existsSync()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(isAm ? 'ይህ ሰነድ ገና በአስተዳዳሪ አልተጫነም።' : 'This document has not been uploaded by admin yet.'),
+        ),
+      );
+      return;
+    }
+    final bytes = await File(doc.filePath!).readAsBytes();
+    await Printing.layoutPdf(onLayout: (_) async => bytes, name: doc.fileName ?? doc.titleEn);
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SaccoProvider>();
-    final strings = AppStrings(provider.isAmharic);
     final isAm = provider.isAmharic;
 
     return Scaffold(
-      appBar: AppBar(title: Text(strings.navAbout)),
+      backgroundColor: const Color(0xFF0D1117),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF161B22),
+        foregroundColor: const Color(0xFFE5B822),
+        title: Text(isAm ? 'ስለ መልሕቅ SACCO እና ደንቦች' : 'About Melhik SACCO & Bylaws'),
+        actions: [
+          TextButton.icon(
+            onPressed: provider.toggleLanguage,
+            icon: const Icon(Icons.language, color: Color(0xFFE5B822), size: 18),
+            label: Text(isAm ? 'EN' : 'አማ', style: const TextStyle(color: Colors.white, fontSize: 12)),
+          ),
+        ],
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         children: [
           const MemberHeaderBanner(),
+          const SizedBox(height: 16),
+
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppTheme.cardNavy,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppTheme.gold.withOpacity(0.4)),
+              color: const Color(0xFF161B22),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF0F6B4B)),
             ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipOval(
-                  child: Image.asset(
-                    'assets/logo.png',
-                    width: 68,
-                    height: 68,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.anchor_rounded,
-                      size: 48,
-                      color: AppTheme.gold,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
                 Text(
-                  strings.fullSaccoName,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.gold),
+                  isAm ? 'መልሕቅ ገንዘብ ቁጠባና ብድር ኃ/የተ/መ/ሥ/ማ' : 'Melhik Saving & Credit Cooperative Ltd.',
+                  style: const TextStyle(color: Color(0xFFE5B822), fontSize: 15, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
-                  strings.motto,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontStyle: FontStyle.italic, color: AppTheme.textMuted, fontSize: 13),
+                  isAm
+                      ? 'መልሕቅ የገንዘብ ቁጠባና ብድር ኃላፊነቱ የተወሰነ መሠረታዊ ኅብረት ሥራ ማኅበር የአባላቱን የቁጠባ ባህል ለማሳደግ፣ ፍትሃዊና ፈጣን ብድር ለማቅረብ እንዲሁም አባላትን የትርፍ ተካፋይ ለማድረግ የተቋቋመ ዘመናዊ ማኅበር ነው።'
+                      : 'Melhik Saving & Credit Cooperative is a modern member-owned cooperative established to promote saving culture, provide fair and fast loans, and share annual dividends.',
+                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          _InfoBlock(
-            title: isAm ? 'ራዕይ (Vision)' : 'Vision',
-            lines: [
-              isAm
-                  ? 'በኢትዮጵያ ውስጥ ታማኝ፣ ዘመናዊ እና በአባላቱ ሕይወት ላይ ተጨባጭ ለውጥ የሚያመጣ ቀዳሚ የገንዘብ ቁጠባና ብድር ኅብረት ሥራ ማኅበር መሆን።'
-                  : 'To become a premier, trusted, and technology-driven saving and credit cooperative transforming members livelihoods in Ethiopia.',
-            ],
-          ),
-          _InfoBlock(
-            title: isAm ? 'ተልዕኮ (Mission)' : 'Mission',
-            lines: [
-              isAm
-                  ? 'የአባላትን የቁጠባ ባህል በማሳደግ፣ ፍትሐዊና ፈጣን የብድር አገልግሎት በመስጠት የአባላትን ኢኮኖሚያዊ ተጠቃሚነት ማረጋገጥ።'
-                  : 'To foster a strong saving culture and provide fair, accessible credit services to uplift members livelihoods.',
-            ],
-          ),
-          _InfoBlock(
-            title: isAm ? 'ዋና ዋና የቁጠባ እና ብድር መርሆዎች' : 'Core Savings & Loan Terms',
-            lines: isAm
-                ? [
-                    '• መደበኛ ቁጠባ ዓመታዊ ወለድ = 5%',
-                    '• የብድር አቅም = እስከቆጠቡት ገንዘብ 3 እጥፍ (3x)',
-                    '• ዓመታዊ የብድር ወለድ = 12% (በቀሪ ሒሳብ ላይ የሚታሰብ)',
-                    '• 1 የባለቤትነት ሼር ዋጋ = 1,000 ብር',
-                  ]
-                : [
-                    '• Regular Savings Interest = 5% p.a.',
-                    '• Maximum Loan Capacity = 3x Regular Savings',
-                    '• Standard Loan Interest = 12% p.a. (Declining Balance)',
-                    '• 1 Share Price = 1,000 ETB',
-                  ],
-          ),
-          const SizedBox(height: 10),
+
+          const SizedBox(height: 18),
           Text(
-            isAm ? 'የማኅበሩ መተዳደሪያ ደንብ እና 5ቱ መመሪያዎች' : 'Cooperative Bylaw & 5 Policies',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            isAm ? 'የማኅበሩ መተዳደሪያ ደንቦችና መመሪያዎች (PDF)' : 'Society Bylaws & Policies (PDF)',
+            style: const TextStyle(color: Color(0xFFE5B822), fontSize: 14.5, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 10),
-          ...provider.policyDocs.map(
-            (doc) => Card(
+          const SizedBox(height: 8),
+
+          ...provider.policyDocs.map((doc) {
+            final hasFile = doc.fileName != null && doc.fileName!.isNotEmpty;
+            return Container(
               margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF161B22),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: hasFile ? const Color(0xFF0F6B4B) : Colors.grey.shade800),
+              ),
               child: ListTile(
-                leading: const Icon(Icons.description_rounded, color: AppTheme.gold),
-                title: Text(isAm ? doc.titleAm : doc.titleEn),
+                onTap: () => _openPolicyPdf(context, doc, isAm),
+                leading: const Icon(Icons.picture_as_pdf, color: Colors.redAccent, size: 30),
+                title: Text(isAm ? doc.titleAm : doc.titleEn, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
                 subtitle: Text(
-                  doc.fileName ?? (isAm ? 'በማኅበሩ ጽ/ቤት የጸደቀ ሰነድ' : 'Official Approved Document'),
-                  style: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
+                  hasFile
+                      ? '${isAm ? "ፋይል" : "File"}: ${doc.fileName}'
+                      : (isAm ? 'ገና አልተጫነም' : 'Not uploaded yet'),
+                  style: TextStyle(color: hasFile ? const Color(0xFF3FB950) : Colors.white54, fontSize: 11.5),
                 ),
-                trailing: const Icon(Icons.verified, color: AppTheme.success, size: 20),
+                trailing: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: hasFile ? const Color(0xFF0F6B4B) : Colors.grey.shade800,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  ),
+                  onPressed: () => _openPolicyPdf(context, doc, isAm),
+                  icon: const Icon(Icons.download, size: 15, color: Color(0xFFE5B822)),
+                  label: Text(isAm ? 'ክፈት / PDF' : 'Open PDF', style: const TextStyle(fontSize: 11.5)),
+                ),
               ),
-            ),
-          ),
+            );
+          }),
         ],
-      ),
-    );
-  }
-}
-
-class _InfoBlock extends StatelessWidget {
-  final String title;
-  final List<String> lines;
-
-  const _InfoBlock({required this.title, required this.lines});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 15)),
-            const SizedBox(height: 8),
-            ...lines.map(
-              (line) => Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(line, style: const TextStyle(color: AppTheme.textWhite, height: 1.4, fontSize: 13)),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
