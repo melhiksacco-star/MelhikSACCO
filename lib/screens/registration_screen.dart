@@ -45,7 +45,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _netAmountCtrl = TextEditingController();
 
   final _pinCtrl = TextEditingController();
-  String? _memberPhotoPath, _benPhotoPath, _receiptImagePath;
+  String? _memberPhotoPath, _memberFrontPath, _memberBackPath;
+  String? _benPhotoPath, _benFrontPath, _benBackPath;
+  String? _receiptImagePath;
   String? _selectedOccupation, _selectedRelation;
   final String _selectedPayType = 'መመዝገቢያ እና ቁጠባ | Registration & Saving';
   bool _isScanning = false;
@@ -74,6 +76,46 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('እሺ / OK', style: TextStyle(color: Color(0xFFE5B822))))],
       ),
     );
+  }
+
+  void _previewImage(String title, String path) {
+    showDialog(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF161B22),
+        title: Text(title, style: const TextStyle(color: Color(0xFFE5B822), fontSize: 15, fontWeight: FontWeight.bold)),
+        content: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(path), fit: BoxFit.contain)),
+        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('ዝጋ / Close', style: TextStyle(color: Color(0xFFE5B822))))],
+      ),
+    );
+  }
+
+  void _clearFaydaData({required bool isMember, required bool isFront}) {
+    setState(() {
+      if (isMember) {
+        if (isFront) {
+          _memberFrontPath = null; _memberPhotoPath = null; _fanCtrl.clear();
+          _fNameAm.clear(); _mNameAm.clear(); _lNameAm.clear();
+          _fNameEn.clear(); _mNameEn.clear(); _lNameEn.clear();
+          _dobEt.clear(); _dobGr.clear(); _ageCtrl.clear();
+          _sexAm.clear(); _sexEn.clear();
+        } else {
+          _memberBackPath = null; _phoneCtrl.clear();
+          _cityAm.clear(); _cityEn.clear(); _subCityAm.clear(); _subCityEn.clear(); _woredaAm.clear(); _woredaEn.clear();
+        }
+      } else {
+        if (isFront) {
+          _benFrontPath = null; _benPhotoPath = null; _bfanCtrl.clear();
+          _bfNameAm.clear(); _bmNameAm.clear(); _blNameAm.clear();
+          _bfNameEn.clear(); _bmNameEn.clear(); _blNameEn.clear();
+          _bdobEt.clear(); _bdobGr.clear(); _bageCtrl.clear();
+          _bsexAm.clear(); _bsexEn.clear();
+        } else {
+          _benBackPath = null; _bphoneCtrl.clear();
+          _bcityAm.clear(); _bcityEn.clear(); _bsubCityAm.clear(); _bsubCityEn.clear(); _bworedaAm.clear(); _bworedaEn.clear();
+        }
+      }
+    });
   }
 
   String _enToAmharic(String input) {
@@ -161,53 +203,89 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   }
 
   Future<void> _scanFaydaCard({required bool isMember, required bool isFront}) async {
-    final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
-    if (picked == null) return;
-    setState(() => _isScanning = true);
-    try {
-      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
-      final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
-      await recognizer.close();
-      final lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
-      final fullText = recognized.text;
-
-      if (isFront) {
-        _parseFrontFayda(lines, fullText, isMember);
-        final autoCropped = await _autoCropFaydaPhoto(picked.path);
-        if (mounted) {
-          setState(() {
-            if (isMember) { _memberPhotoPath = autoCropped; } else { _benPhotoPath = autoCropped; }
-          });
-        }
-      } else {
-        _parseBackFayda(lines, fullText, isMember);
-      }
-    } catch (e) {
-      _showAlert('የፋይዳ ንባብ ስህተት: $e');
-    } finally {
-      if (mounted) setState(() => _isScanning = false);
-    }
-  }
-
-  void _parseFrontFayda(List<String> lines, String text, bool isMember) {
-    final fan = RegExp(r'\b\d{4}\s?\d{4}\s?\d{4}\s?\d{4}\b').firstMatch(text)?.group(0) ?? '';
-    String etDob = '', grDob = '';
-    final dateRegex = RegExp(r'\b(\d{1,2}[/-]\d{1,2}[/-]\d{4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{4}/[A-Za-z]{3}/\d{1,2}|\d{1,2}/[A-Za-z]{3}/\d{4})\b');
-
-    for (int i = 0; i < lines.length; i++) {
-      final up = lines[i].toUpperCase();
-      if (up.contains('BIRTH') || up.contains('DOB') || lines[i].contains('ትውልድ')) {
-        final combined = '${lines[i]} ${i + 1 < lines.length ? lines[i + 1] : ''}';
-        final found = dateRegex.allMatches(combined).map((m) => m.group(0)!).toList();
-        if (found.isNotEmpty) {
-          etDob = found[0];
-          grDob = found.length > 1 ? found[1] : found[0];
-          break;
-        }
-      }
-    }
-
-    if (etDob.isEmpty) {
+final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
+if (picked == null) return;
+setState(() => _isScanning = true);
+try {
+final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
+await recognizer.close();
+final lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
+final fullText = recognized.text;
+if (isFront) {
+final ok = _parseFrontFayda(lines, fullText, isMember);
+if (!ok) {
+_showAlert('ያስገቡት ምስል ትክክለኛ የፋይዳ ፊት ለፊት (Front) ካርድ አይደለም! እባክዎ ትክክለኛውን የፋይዳ ፊት ካርድ ያስገቡ።');
+return;
+}
+final autoCropped = await _autoCropFaydaPhoto(picked.path);
+if (mounted) {
+setState(() {
+if (isMember) {
+_memberFrontPath = picked.path;
+_memberPhotoPath = autoCropped;
+} else {
+_benFrontPath = picked.path;
+_benPhotoPath = autoCropped;
+}
+});
+}
+} else {
+final ok = _parseBackFayda(lines, fullText, isMember);
+if (!ok) {
+_showAlert('ያስገቡት ምስል ትክክለኛ የፋይዳ ጀርባ (Back) ካርድ አይደለም! እባክዎ ስልክ ቁጥርና አድራሻ የያዘውን የፋይዳ ጀርባ ካርድ ያስገቡ።');
+return;
+}
+if (mounted) {
+setState(() {
+if (isMember) {
+_memberBackPath = picked.path;
+} else {
+_benBackPath = picked.path;
+}
+});
+}
+}
+} catch (e) {
+_showAlert('የፋይዳ ንባብ ስህተት: $e');
+} finally {
+if (mounted) setState(() => _isScanning = false);
+}
+}
+bool _parseFrontFayda(List lines, String text, bool isMember) {
+final upperText = text.toUpperCase();
+String fan = '';
+final fanGrouped = RegExp(r'\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b').firstMatch(text);
+if (fanGrouped != null) {
+final digits = fanGrouped.group(0)!.replaceAll(RegExp(r'\D'), '');
+if (digits.length == 16) {
+fan = '${digits.substring(0, 4)} ${digits.substring(4, 8)} ${digits.substring(8, 12)} ${digits.substring(12, 16)}';
+}
+}
+if (fan.isEmpty) {
+for (final l in lines) {
+final digitsOnly = l.replaceAll(RegExp(r'\D'), '');
+if (digitsOnly.length == 16) {
+fan = '${digitsOnly.substring(0, 4)} ${digitsOnly.substring(4, 8)} ${digitsOnly.substring(8, 12)} ${digitsOnly.substring(12, 16)}';
+break;
+}
+}
+}
+String etDob = '', grDob = '';
+final dateRegex = RegExp(r'\b(\d{1,2}[/-]\d{1,2}[/-]\d{4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{4}/[A-Za-z]{3}/\d{1,2}|\d{1,2}/[A-Za-z]{3}/\d{4})\b');
+for (int i = 0; i < lines.length; i++) {
+final up = lines[i].toUpperCase();
+if (up.contains('BIRTH') || up.contains('DOB') || lines[i].contains('ትውልድ')) {
+final combined = '${lines[i]} ${i + 1 < lines.length ? lines[i + 1] : ''}';
+final found = dateRegex.allMatches(combined).map((m) => m.group(0)!).toList();
+if (found.isNotEmpty) {
+etDob = found[0];
+grDob = found.length > 1 ? found[1] : found[0];
+break;
+}
+}
+}
+if (etDob.isEmpty) {
 final allDates = dateRegex.allMatches(text).map((m) => m.group(0)!).toList();
 final birthDates = allDates.where((d) {
 final ym = RegExp(r'(19\d{2}|20\d{2})').firstMatch(d);
@@ -220,6 +298,10 @@ etDob = birthDates[0];
 grDob = birthDates.length > 1 ? birthDates[1] : birthDates[0];
 }
 }
+final hasFaydaMarkers = upperText.contains('ETHIOPIA') || upperText.contains('DIGITAL') || upperText.contains('FAN') || fan.isNotEmpty;
+if (!hasFaydaMarkers || (fan.isEmpty && etDob.isEmpty)) {
+return false;
+}
 int y1 = int.tryParse(RegExp(r'(19\d{2}|20\d{2})').firstMatch(etDob)?.group(0) ?? '0') ?? 0;
 int y2 = int.tryParse(RegExp(r'(19\d{2}|20\d{2})').firstMatch(grDob)?.group(0) ?? '0') ?? 0;
 if (y1 > y2 && y2 > 0) {
@@ -227,7 +309,7 @@ final tmp = etDob; etDob = grDob; grDob = tmp;
 final tmpY = y1; y1 = y2; y2 = tmpY;
 }
 int calcAge = y2 > 1900 ? (DateTime.now().year - y2) : (y1 > 1900 ? (DateTime.now().year - (y1 + 8)) : 0);
-bool isFemale = text.toUpperCase().contains('FEMALE') || text.contains('ሴት');
+bool isFemale = upperText.contains('FEMALE') || text.contains('ሴት');
 String sAm = isFemale ? 'ሴት' : 'ወንድ', sEn = isFemale ? 'Female' : 'Male';
 final amNames = lines.where((l) => RegExp(r'^[\u1200-\u137F\s]+$').hasMatch(l) && l.trim().split(RegExp(r'\s+')).length >= 2).toList();
 final enNames = lines.where((l) {
@@ -236,8 +318,10 @@ return RegExp(r'^[A-Za-z\s]+$').hasMatch(l) && l.trim().split(RegExp(r'\s+')).le
 !up.contains('ETHIOPIA') && !up.contains('DIGITAL') && !up.contains('FULL NAME') &&
 !up.contains('DATE OF') && !up.contains('EXPIRY') && !up.contains('NATIONAL');
 }).toList();
-final enP = enNames.isNotEmpty ? enNames.first.trim().split(RegExp(r'\s+')) : [];
-final amP = amNames.isNotEmpty ? amNames.first.trim().split(RegExp(r'\s+')) : enP.map((w) => _enToAmharic(w)).toList();
+final List enP = enNames.isNotEmpty ? enNames.first.trim().split(RegExp(r'\s+')) : [];
+final List amP = amNames.isNotEmpty
+? amNames.first.trim().split(RegExp(r'\s+'))
+: enP.map((w) => _enToAmharic(w)).toList();
 setState(() {
 if (isMember) {
 _fanCtrl.text = fan;
@@ -253,9 +337,12 @@ _bdobEt.text = etDob; _bdobGr.text = grDob; _bageCtrl.text = calcAge > 0 ? '$cal
 _bsexAm.text = sAm; _bsexEn.text = sEn;
 }
 });
+return true;
 }
-void _parseBackFayda(List lines, String text, bool isMember) {
-final phone = RegExp(r'(09\d{8}|+2519\d{8}|07\d{8}|+2517\d{8})').firstMatch(text.replaceAll(' ', ''))?.group(0) ?? '';
+bool _parseBackFayda(List lines, String text, bool isMember) {
+final cleanedNoSpace = text.replaceAll(RegExp(r'[\s-]'), '');
+final phoneMatch = RegExp(r'(09\d{8}|+2519\d{8}|07\d{8}|+2517\d{8})').firstMatch(cleanedNoSpace);
+final phone = phoneMatch?.group(0) ?? '';
 int addrStartIdx = -1;
 for (int i = 0; i < lines.length; i++) {
 if (lines[i].toUpperCase().contains('ADDRESS') || lines[i].contains('አድራሻ')) {
@@ -268,9 +355,21 @@ final List enAddr = [];
 final List amAddr = [];
 for (final l in postAddrLines) {
 final up = l.toUpperCase();
-if (up.contains('FIN') || up.contains('PHONE') || up.contains('NATIONAL') || up.contains('ETHIOPIA') || l.contains('ስልክ')) continue;
-if (RegExp(r'[\u1200-\u137F]').hasMatch(l)) { amAddr.add(l.trim()); }
-else if (RegExp(r'[A-Za-z0-9]').hasMatch(l) && !RegExp(r'^(09|07|+251)').hasMatch(l.replaceAll(' ', ''))) { enAddr.add(l.trim()); }
+if (up.contains('FIN') || up.contains('PHONE') || up.contains('NATIONAL') || up.contains('ETHIOPIA') || up.contains('DISCLAIMER') || l.contains('ስልክ')) {
+continue;
+}
+final noSpace = l.replaceAll(RegExp(r'[\s-]'), '');
+if (RegExp(r'^(09|07|+251)').hasMatch(noSpace) || noSpace.length >= 12) {
+continue;
+}
+if (RegExp(r'[\u1200-\u137F]').hasMatch(l)) {
+amAddr.add(l.trim());
+} else if (RegExp(r'[A-Za-z0-9]').hasMatch(l)) {
+enAddr.add(l.trim());
+}
+}
+if (phone.isEmpty && enAddr.isEmpty && amAddr.isEmpty) {
+return false;
 }
 final cEn = enAddr.isNotEmpty ? enAddr[0] : '';
 final scEn = enAddr.length > 1 ? enAddr[1] : '';
@@ -291,6 +390,7 @@ _bsubCityAm.text = scAm; _bsubCityEn.text = scEn;
 _bworedaAm.text = wAm; _bworedaEn.text = wEn;
 }
 });
+return true;
 }
 Future _scanPaymentReceipt() async {
 final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
@@ -356,8 +456,85 @@ border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
 validator: (v) => (v == null || v.trim().isEmpty) ? 'እባክዎ ያሟሉ' : null,
 );
 }
+Widget _faydaUploadRow({
+required String label,
+required IconData icon,
+required String? cardImagePath,
+required VoidCallback onUploadOrReplace,
+required VoidCallback onDelete,
+}) {
+return Container(
+margin: const EdgeInsets.only(bottom: 8),
+padding: const EdgeInsets.all(8),
+decoration: BoxDecoration(
+color: const Color(0xFF0D1117),
+borderRadius: BorderRadius.circular(10),
+border: Border.all(color: cardImagePath != null ? const Color(0xFF0F6B4B) : Colors.grey.shade800),
+),
+child: Row(
+children: [
+Expanded(
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(
+backgroundColor: const Color(0xFF0F6B4B),
+foregroundColor: Colors.white,
+minimumSize: const Size(double.infinity, 38),
+),
+onPressed: onUploadOrReplace,
+icon: Icon(icon, size: 17, color: const Color(0xFFE5B822)),
+label: Text(cardImagePath == null ? label : '$label (ቀይር)', style: const TextStyle(fontSize: 12)),
+),
+if (cardImagePath != null)
+Row(
+children: [
+TextButton.icon(
+onPressed: () => _previewImage(label, cardImagePath),
+icon: const Icon(Icons.visibility, size: 15, color: Color(0xFFE5B822)),
+label: const Text('እይ', style: TextStyle(color: Color(0xFFE5B822), fontSize: 11)),
+),
+TextButton.icon(
+onPressed: onDelete,
+icon: const Icon(Icons.delete, size: 15, color: Colors.redAccent),
+label: const Text('አጥፋ', style: TextStyle(color: Colors.redAccent, fontSize: 11)),
+),
+],
+),
+],
+),
+),
+const SizedBox(width: 10),
+GestureDetector(
+onTap: cardImagePath != null ? () => _previewImage(label, cardImagePath) : onUploadOrReplace,
+child: Container(
+width: 82,
+height: 54,
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(8),
+border: Border.all(color: const Color(0xFFE5B822).withValues(alpha: 0.6)),
+),
+child: cardImagePath != null
+? ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.file(File(cardImagePath), fit: BoxFit.cover))
+: const Column(
+mainAxisAlignment: MainAxisAlignment.center,
+children: [
+Icon(Icons.add_a_photo, size: 18, color: Colors.white54),
+Text('ካርድ ፎቶ', style: TextStyle(fontSize: 9, color: Colors.white54)),
+],
+),
+),
+),
+],
+),
+);
+}
 Widget _buildFaydaSection({
-required String title, required bool isMember, required String? photoPath, required TextEditingController fanCtrl,
+required String title, required bool isMember,
+required String? photoPath, required String? frontCardPath, required String? backCardPath,
+required TextEditingController fanCtrl,
 required TextEditingController fAm, required TextEditingController mAm, required TextEditingController lAm,
 required TextEditingController fEn, required TextEditingController mEn, required TextEditingController lEn,
 required TextEditingController dobEt, required TextEditingController dobGr, required TextEditingController ageCtrl,
@@ -375,33 +552,28 @@ crossAxisAlignment: CrossAxisAlignment.start,
 children: [
 Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822))),
 const SizedBox(height: 10),
-Row(children: [
-Expanded(
-child: ElevatedButton.icon(
-style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
-onPressed: () => _scanFaydaCard(isMember: isMember, isFront: true),
-icon: const Icon(Icons.credit_card, size: 17),
-label: const Text('1. ፋይዳ ፊት (Front)', style: TextStyle(fontSize: 12)),
+_faydaUploadRow(
+label: '1. ፋይዳ ፊት (Front)',
+icon: Icons.credit_card,
+cardImagePath: frontCardPath,
+onUploadOrReplace: () => _scanFaydaCard(isMember: isMember, isFront: true),
+onDelete: () => _clearFaydaData(isMember: isMember, isFront: true),
 ),
+_faydaUploadRow(
+label: '2. ፋይዳ ጀርባ (Back)',
+icon: Icons.qr_code,
+cardImagePath: backCardPath,
+onUploadOrReplace: () => _scanFaydaCard(isMember: isMember, isFront: false),
+onDelete: () => _clearFaydaData(isMember: isMember, isFront: false),
 ),
-const SizedBox(width: 8),
-Expanded(
-child: ElevatedButton.icon(
-style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
-onPressed: () => _scanFaydaCard(isMember: isMember, isFront: false),
-icon: const Icon(Icons.qr_code, size: 17),
-label: const Text('2. ፋይዳ ጀርባ (Back)', style: TextStyle(fontSize: 12)),
-),
-),
-]),
-const SizedBox(height: 12),
+const SizedBox(height: 8),
 Center(
 child: Container(
-width: 95, height: 95,
+width: 90, height: 90,
 decoration: BoxDecoration(color: const Color(0xFF0D1117), border: Border.all(color: const Color(0xFFE5B822), width: 1.5), borderRadius: BorderRadius.circular(10)),
 child: photoPath != null
 ? ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(photoPath), fit: BoxFit.cover))
-: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.person, size: 36, color: Color(0xFFE5B822)), Text('ጉርድ ፎቶ (Auto)', style: TextStyle(fontSize: 10, color: Colors.white70))]),
+: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.person, size: 34, color: Color(0xFFE5B822)), Text('ጉርድ ፎቶ (Auto)', style: TextStyle(fontSize: 9, color: Colors.white70))]),
 ),
 ),
 const SizedBox(height: 12),
@@ -492,7 +664,9 @@ child: ListView(
 padding: const EdgeInsets.all(12),
 children: [
 _buildFaydaSection(
-title: 'ሀ. የአባል መረጃ (ከፋይዳ ካርድ)', isMember: true, photoPath: _memberPhotoPath, fanCtrl: _fanCtrl,
+title: 'ሀ. የአባል መረጃ (ከፋይዳ ካርድ)', isMember: true,
+photoPath: _memberPhotoPath, frontCardPath: _memberFrontPath, backCardPath: _memberBackPath,
+fanCtrl: _fanCtrl,
 fAm: _fNameAm, mAm: _mNameAm, lAm: _lNameAm, fEn: _fNameEn, mEn: _mNameEn, lEn: _lNameEn,
 dobEt: _dobEt, dobGr: _dobGr, ageCtrl: _ageCtrl, sexAm: _sexAm, sexEn: _sexEn,
 phoneCtrl: _phoneCtrl, cityAm: _cityAm, cityEn: _cityEn, subCityAm: _subCityAm, subCityEn: _subCityEn, woredaAm: _woredaAm, woredaEn: _woredaEn,
@@ -524,7 +698,9 @@ validator: (v) => (v == null || v.length != 4) ? '4 አሃዝ PIN ያስገቡ' 
 ),
 ),
 _buildFaydaSection(
-title: 'ለ. የወራሽ መረጃ (ከወራሽ ፋይዳ ካርድ)', isMember: false, photoPath: _benPhotoPath, fanCtrl: _bfanCtrl,
+title: 'ለ. የወራሽ መረጃ (ከወራሽ ፋይዳ ካርድ)', isMember: false,
+photoPath: _benPhotoPath, frontCardPath: _benFrontPath, backCardPath: _benBackPath,
+fanCtrl: _bfanCtrl,
 fAm: _bfNameAm, mAm: _bmNameAm, lAm: _blNameAm, fEn: _bfNameEn, mEn: _bmNameEn, lEn: _blNameEn,
 dobEt: _bdobEt, dobGr: _bdobGr, ageCtrl: _bageCtrl, sexAm: _bsexAm, sexEn: _bsexEn,
 phoneCtrl: _bphoneCtrl, cityAm: _bcityAm, cityEn: _bcityEn, subCityAm: _bsubCityAm, subCityEn: _bsubCityEn, woredaAm: _bworedaAm, woredaEn: _bworedaEn,
