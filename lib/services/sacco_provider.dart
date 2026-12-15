@@ -133,7 +133,7 @@ class SaccoProvider extends ChangeNotifier {
       if (actStr != null) {
         final decoded = jsonDecode(actStr) as Map<String, dynamic>;
         memberExcelActivities = decoded.map(
-          (k, v) => MapEntry(k, (v as List).map((item) => Map<String, String>.from(item)).toList()),
+          (k, v) => MapEntry(k, (v as List).map((item) => Map<String, String>.from(item as Map)).toList()),
         );
       }
 
@@ -141,7 +141,7 @@ class SaccoProvider extends ChangeNotifier {
       if (tblStr != null) {
         final decoded = jsonDecode(tblStr) as Map<String, dynamic>;
         uploadedExcelTables = decoded.map(
-          (k, v) => MapEntry(k, (v as List).map((row) => List<String>.from(row)).toList()),
+          (k, v) => MapEntry(k, (v as List).map((row) => List<String>.from(row as List)).toList()),
         );
       }
     } catch (_) {}
@@ -207,7 +207,7 @@ class SaccoProvider extends ChangeNotifier {
   Future<void> approveMember(String memberId) async {
     final idx = members.indexWhere((m) => m.id == memberId);
     if (idx != -1) {
-      members[idx].isApproved = true;
+members[idx].isApproved = true;
 await saveData();
 }
 }
@@ -275,7 +275,6 @@ isApproved: false,
 ));
 await saveData();
 }
-// ዋሱ የዋስትና ጥያቄውን እንዲያጸድቅ ('approved') ወይም እንዲሽር ('rejected')
 Future respondToGuarantorRequest(String loanId, bool accept) async {
 final idx = loanRequests.indexWhere((l) => l.id == loanId);
 if (idx != -1) {
@@ -312,12 +311,12 @@ excelDocs[idx].fileName = name;
 try {
 final content = await File(path).readAsString();
 final lines = content.split(RegExp(r'\r?\n')).where((l) => l.trim().isNotEmpty).toList();
-final tableRows = <List>[];
+final List<List> tableRows = <List>[];
 if (lines.isNotEmpty) {
-final headers = lines.first.split(',').map((h) => h.trim().replaceAll('"', '')).toList();
+final List headers = lines.first.split(',').map((h) => h.trim().replaceAll('"', '')).toList();
 tableRows.add(headers);
 for (int i = 1; i < lines.length; i++) {
-final cols = lines[i].split(',').map((c) => c.trim().replaceAll('"', '')).toList();
+final List cols = lines[i].split(',').map((c) => c.trim().replaceAll('"', '')).toList();
 if (cols.isEmpty) continue;
 tableRows.add(cols);
 final memberId = cols[0].toUpperCase();
