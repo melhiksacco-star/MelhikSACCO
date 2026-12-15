@@ -13,6 +13,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentIndex = 0;
 
+  Widget _buildLogo() {
+    return Container(
+      width: 110,
+      height: 110,
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF161B22),
+        border: Border.all(color: const Color(0xFFE5B822), width: 2),
+      ),
+      child: ClipOval(
+        child: Image.asset(
+          'assets/logo.png',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Image.asset(
+            'assets/images/logo.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const Icon(Icons.account_balance, size: 54, color: Color(0xFFE5B822)),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SaccoProvider>();
@@ -53,29 +77,50 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: Column(
             children: [
-              // ከላይ: ቋንቋ መቀየሪያ እና "ዝለል / Skip"
+              // ከላይ፡ የቋንቋ መቀየሪያ በግራ፣ "ዝለል / Skip" በቀኝ
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  TextButton.icon(
-                    onPressed: provider.toggleLanguage,
-                    icon: const Icon(Icons.language, color: Color(0xFFE5B822), size: 18),
-                    label: Text(
-                      isAm ? 'English' : 'አማርኛ',
-                      style: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF161B22),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFE5B822).withValues(alpha: 0.5)),
+                    ),
+                    child: InkWell(
+                      onTap: provider.toggleLanguage,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.language, color: Color(0xFFE5B822), size: 17),
+                            const SizedBox(width: 6),
+                            Text(
+                              isAm ? 'English' : 'አማርኛ',
+                              style: const TextStyle(color: Color(0xFFE5B822), fontSize: 13, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                   TextButton(
                     onPressed: goToLogin,
                     child: Text(
                       isAm ? 'ዝለል' : 'Skip',
-                      style: const TextStyle(color: Colors.white70, fontSize: 15, fontWeight: FontWeight.w600),
+                      style: const TextStyle(color: Color(0xFFE5B822), fontSize: 15, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
               ),
 
-              // መሃል: ስላይዶች
+              const SizedBox(height: 16),
+              _buildLogo(),
+              const SizedBox(height: 10),
+
+              // መሃል፡ ስላይዶች
               Expanded(
                 child: PageView.builder(
                   controller: _pageController,
@@ -87,21 +132,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
                             color: const Color(0xFF0F6B4B).withValues(alpha: 0.2),
                             shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFFE5B822), width: 1.5),
+                            border: Border.all(color: const Color(0xFFE5B822), width: 1.2),
                           ),
-                          child: Icon(item['icon'] as IconData, size: 70, color: const Color(0xFFE5B822)),
+                          child: Icon(item['icon'] as IconData, size: 54, color: const Color(0xFFE5B822)),
                         ),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 22),
                         Text(
                           item['title'] as String,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold),
+                          style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         Text(
                           item['desc'] as String,
                           textAlign: TextAlign.center,
@@ -132,7 +177,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               const SizedBox(height: 20),
 
-              // ከታች: "ቀጣይ / Next" (በአንድ ቋንቋ ብቻ)
+              // ከታች፡ "ቀጣይ" / "Next" (በአንድ ቋንቋ ብቻ)
               SizedBox(
                 width: double.infinity,
                 height: 52,
