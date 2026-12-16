@@ -364,7 +364,7 @@ if (up.contains('FIN') || up.contains('PHONE') || up.contains('NATIONAL') || up.
 continue;
 }
 final noSpace = l.replaceAll(RegExp(r'[\s-]'), '');
-if (RegExp(r'^(09|07|+251)').hasMatch(noSpace) || noSpace.length >= 12) {
+if (noSpace.startsWith('09') || noSpace.startsWith('07') || noSpace.startsWith('+251') || noSpace.length >= 12) {
 continue;
 }
 if (RegExp(r'[\u1200-\u137F]').hasMatch(l)) {
@@ -666,7 +666,7 @@ if (_memberPhotoPath == null || _benPhotoPath == null || _receiptFilePath == nul
 _showAlert('እባክዎ የአባል ፋይዳ፣ የወራሽ ፋይዳ እና የክፍያ ደረሰኝ (ፎቶ ወይም PDF) መግባታቸውን ያረጋግጡ!');
 return;
 }
-final provider = Provider.of(context, listen: false);
+final provider = context.read();
 final newId = 'MS-${(provider.members.length + 1).toString().padLeft(4, '0')}';
 final fullName = '${_fNameAm.text} ${_mNameAm.text} ${_lNameAm.text}'.trim();
 final member = MemberModel(
@@ -830,3 +830,5 @@ child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit
 );
 }
 }
+
+
