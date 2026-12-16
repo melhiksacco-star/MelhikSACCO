@@ -98,7 +98,6 @@ class SaccoProvider extends ChangeNotifier {
   Future<void> loadData() async {
     final prefs = await SharedPreferences.getInstance();
     isAmharic = prefs.getBool('melhik_is_amharic') ?? true;
-
     try {
       final mStr = prefs.getString('melhik_members');
       if (mStr != null) {
@@ -107,7 +106,6 @@ class SaccoProvider extends ChangeNotifier {
     } catch (_) {
       members = [];
     }
-
     members.removeWhere((m) => m.id == 'MS-0001' || m.id == 'MS-0002');
     members.insert(0, _defaultAdmin());
     members.insert(1, _defaultDemoMember());
@@ -115,47 +113,26 @@ class SaccoProvider extends ChangeNotifier {
 
     try {
       final pStr = prefs.getString('melhik_payments');
-      if (pStr != null) {
-        paymentRequests = (jsonDecode(pStr) as List).map((e) => PaymentRequestModel.fromJson(e as Map<String, dynamic>)).toList();
-      }
-
+      if (pStr != null) paymentRequests = (jsonDecode(pStr) as List).map((e) => PaymentRequestModel.fromJson(e as Map<String, dynamic>)).toList();
       final lStr = prefs.getString('melhik_loans');
-      if (lStr != null) {
-        loanRequests = (jsonDecode(lStr) as List).map((e) => LoanRequestModel.fromJson(e as Map<String, dynamic>)).toList();
-      }
-
+      if (lStr != null) loanRequests = (jsonDecode(lStr) as List).map((e) => LoanRequestModel.fromJson(e as Map<String, dynamic>)).toList();
       final eStr = prefs.getString('melhik_expenses');
-      if (eStr != null) {
-        expenses = (jsonDecode(eStr) as List).map((e) => ExpenseModel.fromJson(e as Map<String, dynamic>)).toList();
-      }
-
+      if (eStr != null) expenses = (jsonDecode(eStr) as List).map((e) => ExpenseModel.fromJson(e as Map<String, dynamic>)).toList();
       final docStr = prefs.getString('melhik_policies');
-      if (docStr != null) {
-        policyDocs = (jsonDecode(docStr) as List).map((e) => PolicyDocModel.fromJson(e as Map<String, dynamic>)).toList();
-      }
-
+      if (docStr != null) policyDocs = (jsonDecode(docStr) as List).map((e) => PolicyDocModel.fromJson(e as Map<String, dynamic>)).toList();
       final xlStr = prefs.getString('melhik_excels');
-      if (xlStr != null) {
-        excelDocs = (jsonDecode(xlStr) as List).map((e) => PolicyDocModel.fromJson(e as Map<String, dynamic>)).toList();
-      }
-
+      if (xlStr != null) excelDocs = (jsonDecode(xlStr) as List).map((e) => PolicyDocModel.fromJson(e as Map<String, dynamic>)).toList();
       final actStr = prefs.getString('melhik_xl_activities');
       if (actStr != null) {
         final decoded = jsonDecode(actStr) as Map<String, dynamic>;
-        memberExcelActivities = decoded.map(
-          (k, v) => MapEntry(k, (v as List).map((item) => Map<String, String>.from(item as Map)).toList()),
-        );
+        memberExcelActivities = decoded.map((k, v) => MapEntry(k, (v as List).map((item) => Map<String, String>.from(item as Map)).toList()));
       }
-
       final tblStr = prefs.getString('melhik_xl_tables');
       if (tblStr != null) {
         final decoded = jsonDecode(tblStr) as Map<String, dynamic>;
-        uploadedExcelTables = decoded.map(
-          (k, v) => MapEntry(k, (v as List).map((row) => List<String>.from(row as List)).toList()),
-        );
+        uploadedExcelTables = decoded.map((k, v) => MapEntry(k, (v as List).map((row) => List<String>.from(row as List)).toList()));
       }
     } catch (_) {}
-
     notifyListeners();
   }
 
@@ -175,18 +152,15 @@ class SaccoProvider extends ChangeNotifier {
 
   String _last9Digits(String phone) {
     final digits = phone.replaceAll(RegExp(r'\D'), '');
-    if (digits.length >= 9) return digits.substring(digits.length - 9);
-    return digits;
+    return digits.length >= 9 ? digits.substring(digits.length - 9) : digits;
   }
 
   String? login(String idOrPhone, String pin) {
     if (!members.any((m) => m.id == 'MS-0001')) members.insert(0, _defaultAdmin());
     if (!members.any((m) => m.id == 'MS-0002')) members.insert(1, _defaultDemoMember());
-
     final inputRaw = idOrPhone.trim().toLowerCase();
     final input9 = _last9Digits(idOrPhone);
     final inputPin = pin.trim();
-
     for (final m in members) {
       final matchId = m.id.trim().toLowerCase() == inputRaw;
       final matchPhone = input9.length == 9 && _last9Digits(m.phone) == input9;
@@ -208,10 +182,11 @@ class SaccoProvider extends ChangeNotifier {
   }
 
   Future<void> registerMember(MemberModel newMember) async {
-members.add(newMember);
-await saveData();
-}
-Future approveMember(String memberId) async {
+    members.add(newMember);
+    await saveData();
+  }
+
+  Future<void> approveMember(String memberId) async {
 final idx = members.indexWhere((m) => m.id == memberId);
 if (idx != -1) {
 members[idx].isApproved = true;
@@ -230,13 +205,9 @@ req.isApproved = true;
 final mIdx = members.indexWhere((m) => m.id == req.memberId);
 if (mIdx != -1) {
 final effectiveAmount = req.netAmount;
-if (req.type.contains('ቁጠባ') || req.type.contains('Saving')) {
-members[mIdx].savings += effectiveAmount;
-} else if (req.type.contains('እጣ') || req.type.contains('Share')) {
-members[mIdx].sharesCount += (effectiveAmount ~/ 1000);
-} else if (req.type.contains('ብድር') || req.type.contains('Loan')) {
-members[mIdx].loanPaid += effectiveAmount;
-}
+if (req.type.contains('ቁጠባ') || req.type.contains('Saving')) members[mIdx].savings += effectiveAmount;
+else if (req.type.contains('እጣ') || req.type.contains('Share')) members[mIdx].sharesCount += (effectiveAmount ~/ 1000);
+else if (req.type.contains('ብድር') || req.type.contains('Loan')) members[mIdx].loanPaid += effectiveAmount;
 }
 await saveData();
 }
@@ -254,11 +225,7 @@ final totalReturn = principal + totalInterest;
 return {'monthlyPayment': totalReturn / months, 'totalInterest': totalInterest, 'totalReturn': totalReturn};
 }
 Future submitLoanRequest({
-required String loanType,
-required double amount,
-required int months,
-required String purpose,
-required String guarantorId,
+required String loanType, required double amount, required int months, required String purpose, required String guarantorId,
 }) async {
 final user = currentUser;
 if (user == null) return;
@@ -268,17 +235,13 @@ loanRequests.add(LoanRequestModel(
 id: 'LN-${DateTime.now().millisecondsSinceEpoch}',
 memberId: user.id,
 memberName: user.fullNameAm.isNotEmpty ? user.fullNameAm : user.fullNameEn,
-loanType: loanType,
-amount: amount,
-months: months,
+loanType: loanType, amount: amount, months: months,
 monthlyPayment: calc['monthlyPayment'] ?? 0.0,
 totalInterest: calc['totalInterest'] ?? 0.0,
 totalReturn: calc['totalReturn'] ?? amount,
-purpose: purpose,
-guarantorId: guarantorId,
+purpose: purpose, guarantorId: guarantorId,
 guarantorStatus: isSocietyGuarantor ? 'pending' : 'approved',
-date: DateTime.now().toString().split(' ')[0],
-isApproved: false,
+date: DateTime.now().toString().split(' ')[0], isApproved: false,
 ));
 await saveData();
 }
@@ -318,7 +281,7 @@ excelDocs[idx].fileName = name;
 try {
 final content = await File(path).readAsString();
 final lines = content.split(RegExp(r'\r?\n')).where((l) => l.trim().isNotEmpty).toList();
-final List<List> tableRows = <List>[];
+final List<List> tableRows = [];
 if (lines.isNotEmpty) {
 final List headers = lines.first.split(',').map((h) => h.trim().replaceAll('"', '')).toList();
 tableRows.add(headers);
@@ -328,14 +291,11 @@ if (cols.isEmpty) continue;
 tableRows.add(cols);
 final memberId = cols[0].toUpperCase();
 if (memberId.startsWith('MS-')) {
-final rowMap = <String, String>{
-'category': excelDocs[idx].titleAm,
-'date': DateTime.now().toString().split(' ')[0],
-};
+final rowMap = <String, String>{'category': excelDocs[idx].titleAm, 'date': DateTime.now().toString().split(' ')[0]};
 for (int c = 0; c < headers.length && c < cols.length; c++) {
 rowMap[headers[c]] = cols[c];
 }
-memberExcelActivities.putIfAbsent(memberId, () => <Map<String, String>>[]);
+memberExcelActivities.putIfAbsent(memberId, () => []);
 memberExcelActivities[memberId]!.add(rowMap);
 final mIdx = members.indexWhere((m) => m.id.toUpperCase() == memberId);
 if (mIdx != -1 && cols.length > 1) {
