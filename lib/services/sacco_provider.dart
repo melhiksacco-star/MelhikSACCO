@@ -199,9 +199,7 @@ class SaccoProvider extends ChangeNotifier {
         return null;
       }
     }
-    return isAmharic
-        ? 'የተሳሳተ ስልክ ቁጥር ወይም PIN አስገብተዋል።'
-        : 'Invalid Phone Number or PIN.';
+    return isAmharic ? 'የተሳሳተ ስልክ ቁጥር ወይም PIN አስገብተዋል።' : 'Invalid Phone Number or PIN.';
   }
 
   void logout() {
@@ -209,7 +207,7 @@ class SaccoProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-Future registerMember(MemberModel newMember) async {
+  Future<void> registerMember(MemberModel newMember) async {
 members.add(newMember);
 await saveData();
 }
@@ -357,3 +355,4 @@ await saveData();
 }
 }
 }
+
