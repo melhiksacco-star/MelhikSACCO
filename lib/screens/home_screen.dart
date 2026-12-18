@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../models/sacco_models.dart';
 import '../services/sacco_provider.dart';
+import '../utils/format_utils.dart';
 import '../widgets/member_header_banner.dart';
 import 'admin_screen.dart';
 import 'login_screen.dart';
@@ -39,7 +40,6 @@ class _HomeScreenState extends State<HomeScreen> {
           void parseText(String text, List<String> lines) {
             final foundDate = RegExp(r'\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\b').firstMatch(text)?.group(0) ?? '';
             final foundRef = RegExp(r'\b(FT\w{8,14}|[A-Z0-9]{10,16})\b').firstMatch(text.toUpperCase())?.group(0) ?? '';
-
             double totalPaid = 0.0, serviceCharge = 0.0;
             for (final line in lines) {
               final lower = line.toLowerCase();
@@ -53,7 +53,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 }
               }
             }
-
             double netPaid = (totalPaid - serviceCharge) > 0 ? (totalPaid - serviceCharge) : 0.0;
             setDlgState(() {
               dateCtrl.text = foundDate;
@@ -67,11 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Future<void> scanImageReceipt() async {
             final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
             if (picked == null) return;
-            setDlgState(() {
-              scanning = true;
-              receiptPath = picked.path;
-              receiptName = picked.name;
-            });
+            setDlgState(() { scanning = true; receiptPath = picked.path; receiptName = picked.name; });
             try {
               final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
               final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
@@ -86,11 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Future<void> scanPdfReceipt() async {
             final res = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
             if (res == null || res.files.single.path == null) return;
-            setDlgState(() {
-              scanning = true;
-              receiptPath = res.files.single.path!;
-              receiptName = res.files.single.name;
-            });
+            setDlgState(() { scanning = true; receiptPath = res.files.single.path!; receiptName = res.files.single.name; });
             try {
               final bytes = await File(receiptPath!).readAsBytes();
               final readable = latin1.decode(bytes, allowInvalid: true).replaceAll(RegExp(r'[^\x20-\x7E\n]'), ' ');
@@ -121,10 +112,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
           return AlertDialog(
             backgroundColor: const Color(0xFF161B22),
-            title: Text(
-              isAm ? 'ክፍያ ማስገቢያ (ፎቶ ወይም PDF)' : 'Submit Payment (Image or PDF)',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822)),
-            ),
+            title: Text(isAm ? 'ክፍያ ማስገቢያ (ፎቶ ወይም PDF)' : 'Submit Payment (Image or PDF)',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822))),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -194,8 +183,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     return;
                   }
                   context.read<SaccoProvider>().submitPayment(PaymentRequestModel(
-id: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
-memberId: user.id,
+                        id: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
+                        memberId: user.id,
 memberName: user.fullNameAm.isNotEmpty ? user.fullNameAm : user.fullNameEn,
 type: selectedType,
 amount: double.tryParse(grossCtrl.text) ?? net,
@@ -254,26 +243,58 @@ Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (BuildContext c
 ),
 ],
 ),
-body: ListView(
+body: SingleChildScrollView(
 padding: const EdgeInsets.all(14),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.stretch,
 children: [
 MemberHeaderBanner(member: user),
-const SizedBox(height: 16),
-GridView.count(
-crossAxisCount: 2,
-shrinkWrap: true,
-physics: const NeverScrollableScrollPhysics(),
-crossAxisSpacing: 10,
-mainAxisSpacing: 10,
-childAspectRatio: 1.5,
+const SizedBox(height: 10),
+// የቁጠባ እና የብድር መለያ ቁጥሮች (MLK/SAV/00001 እና MLK/LOAN/00001)
+Container(
+padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(12),
+border: Border.all(color: const Color(0xFFE5B822).withValues(alpha: 0.45)),
+),
+child: Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
 children: [
-_statCard(isAm ? 'ጠቅላላ ቁጠባ' : 'Total Savings', '${user.savings.toStringAsFixed(2)} ETB', Icons.savings, const Color(0xFF3FB950)),
-_statCard(isAm ? 'የዕጣ ድርሻ (${user.sharesCount})' : 'Shares (${user.sharesCount})', '${user.shareValue.toStringAsFixed(2)} ETB', Icons.pie_chart, const Color(0xFFE5B822)),
-_statCard(isAm ? 'የብድር አቅም (3x)' : 'Loan Capacity (3x)', '${user.loanCapacity3x.toStringAsFixed(2)} ETB', Icons.account_balance, Colors.tealAccent),
-_statCard(isAm ? 'ቀሪ ብድር' : 'Remaining Loan', '${user.remainingLoan.toStringAsFixed(2)} ETB', Icons.money_off, Colors.orangeAccent),
+Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(isAm ? 'የቁጠባ መለያ' : 'Saving Account ID', style: const TextStyle(color: Colors.white54, fontSize: 10.5)),
+Text(user.id, style: const TextStyle(color: Color(0xFF3FB950), fontWeight: FontWeight.bold, fontSize: 13)),
 ],
 ),
-const SizedBox(height: 18),
+Column(
+crossAxisAlignment: CrossAxisAlignment.end,
+children: [
+Text(isAm ? 'የብድር መለያ' : 'Loan Account ID', style: const TextStyle(color: Colors.white54, fontSize: 10.5)),
+Text(user.loanAccountId, style: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fontSize: 13)),
+],
+),
+],
+),
+),
+const SizedBox(height: 14),
+Row(
+children: [
+Expanded(child: _statCard(isAm ? 'ጠቅላላ ቁጠባ' : 'Total Savings', '${FormatUtils.money(user.savings)} ETB', Icons.savings, const Color(0xFF3FB950))),
+const SizedBox(width: 10),
+Expanded(child: _statCard(isAm ? 'የዕጣ ድርሻ (${user.sharesCount})' : 'Shares (${user.sharesCount})', '${FormatUtils.money(user.shareValue)} ETB', Icons.pie_chart, const Color(0xFFE5B822))),
+],
+),
+const SizedBox(height: 10),
+Row(
+children: [
+Expanded(child: _statCard(isAm ? 'የብድር አቅም (3x)' : 'Loan Capacity (3x)', '${FormatUtils.money(user.loanCapacity3x)} ETB', Icons.account_balance, Colors.tealAccent)),
+const SizedBox(width: 10),
+Expanded(child: _statCard(isAm ? 'ቀሪ ብድር' : 'Remaining Loan', '${FormatUtils.money(user.remainingLoan)} ETB', Icons.money_off, Colors.orangeAccent)),
+],
+),
+const SizedBox(height: 16),
 ElevatedButton.icon(
 style: ElevatedButton.styleFrom(
 backgroundColor: const Color(0xFF0F6B4B),
@@ -304,13 +325,15 @@ border: Border.all(color: Colors.grey.shade800),
 ),
 child: Column(
 children: [
-_rowItem(isAm ? 'አጠቃላይ የማኅበሩ ቁጠባ:' : 'Total Society Savings:', '${provider.totalSocietySavings.toStringAsFixed(2)} ETB'),
-_rowItem(isAm ? 'አጠቃላይ የማኅበሩ ዕጣ:' : 'Total Society Shares:', '${provider.totalSocietyShares.toStringAsFixed(2)} ETB'),
-_rowItem(isAm ? 'ጠቅላላ ካፒታል:' : 'Total Capital:', '${provider.totalSocietyCapital.toStringAsFixed(2)} ETB'),
+_rowItem(isAm ? 'አጠቃላይ የማኅበሩ ቁጠባ:' : 'Total Society Savings:', '${FormatUtils.money(provider.totalSocietySavings)} ETB'),
+_rowItem(isAm ? 'አጠቃላይ የማኅበሩ ዕጣ:' : 'Total Society Shares:', '${FormatUtils.money(provider.totalSocietyShares)} ETB'),
+_rowItem(isAm ? 'አጠቃላይ ወጪ:' : 'Total Expenses:', '${FormatUtils.money(provider.totalSocietyExpenses)} ETB'),
+_rowItem(isAm ? 'ጠቅላላ የተጣራ ካፒታል:' : 'Net Capital:', '${FormatUtils.money(provider.totalSocietyCapital)} ETB'),
 ],
 ),
 ),
 ],
+),
 ),
 );
 }
@@ -324,11 +347,11 @@ border: Border.all(color: Colors.grey.shade800),
 ),
 child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
-mainAxisAlignment: MainAxisAlignment.center,
 children: [
 Icon(icon, color: color, size: 22),
 const SizedBox(height: 6),
 Text(title, style: const TextStyle(fontSize: 11, color: Colors.white60)),
+const SizedBox(height: 2),
 Text(val, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color)),
 ],
 ),
