@@ -1,5 +1,6 @@
 class MemberModel {
-  String id;
+  String id; // MLK/SAV/00001
+  String loanAccountId; // MLK/LOAN/00001
   String firstNameAm;
   String fatherNameAm;
   String grandFatherNameAm;
@@ -55,6 +56,7 @@ class MemberModel {
 
   MemberModel({
     required this.id,
+    String? loanAccountId,
     this.firstNameAm = '',
     this.fatherNameAm = '',
     this.grandFatherNameAm = '',
@@ -106,7 +108,7 @@ class MemberModel {
     this.benWoredaAm = '',
     this.benWoredaEn = '',
     this.benRelationship = '',
-  });
+  }) : loanAccountId = loanAccountId ?? id.replaceFirst('MLK/SAV/', 'MLK/LOAN/');
 
   String get fullNameAm => '$firstNameAm $fatherNameAm $grandFatherNameAm'.trim();
   String get fullNameEn => '$firstNameEn $fatherNameEn $grandFatherNameEn'.trim();
@@ -115,10 +117,12 @@ class MemberModel {
   String get fullAddressAm => '$cityAm፣ $subCityAm፣ ወረዳ $woredaAm'.trim();
   double get shareValue => sharesCount * 1000.0;
   double get loanCapacity3x => savings * 3.0;
+  double get loanCapacity2x => savings * 2.0;
   double get remainingLoan => (loanTaken - loanPaid) < 0 ? 0.0 : (loanTaken - loanPaid);
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        'loanAccountId': loanAccountId,
         'firstNameAm': firstNameAm,
         'fatherNameAm': fatherNameAm,
         'grandFatherNameAm': grandFatherNameAm,
@@ -174,6 +178,7 @@ class MemberModel {
 
   factory MemberModel.fromJson(Map<String, dynamic> j) => MemberModel(
         id: j['id'] ?? '',
+        loanAccountId: j['loanAccountId'],
         firstNameAm: j['firstNameAm'] ?? '',
         fatherNameAm: j['fatherNameAm'] ?? '',
         grandFatherNameAm: j['grandFatherNameAm'] ?? '',
@@ -287,8 +292,10 @@ class PaymentRequestModel {
 class LoanRequestModel {
   String id;
   String memberId;
+  String loanAccountId;
   String memberName;
   String loanType;
+  double interestRate;
   double amount;
   int months;
   double monthlyPayment;
@@ -296,32 +303,35 @@ class LoanRequestModel {
   double totalReturn;
   String purpose;
   String guarantorId;
-  String guarantorStatus; // 'pending', 'approved', 'rejected'
+  String guarantorStatus;
   String date;
   bool isApproved;
 
   LoanRequestModel({
     required this.id,
     required this.memberId,
+    String? loanAccountId,
     required this.memberName,
     required this.loanType,
+    this.interestRate = 12.0,
     required this.amount,
     required this.months,
-    required this.monthlyPayment,
-    required this.totalInterest,
-    required this.totalReturn,
-    required this.purpose,
-    required this.guarantorId,
-    this.guarantorStatus = 'pending',
-    required this.date,
-    this.isApproved = false,
-  });
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'memberId': memberId,
-        'memberName': memberName,
+required this.monthlyPayment,
+required this.totalInterest,
+required this.totalReturn,
+required this.purpose,
+required this.guarantorId,
+this.guarantorStatus = 'pending',
+required this.date,
+this.isApproved = false,
+}) : loanAccountId = loanAccountId ?? memberId.replaceFirst('MLK/SAV/', 'MLK/LOAN/');
+Map<String, dynamic> toJson() => {
+'id': id,
+'memberId': memberId,
+'loanAccountId': loanAccountId,
+'memberName': memberName,
 'loanType': loanType,
+'interestRate': interestRate,
 'amount': amount,
 'months': months,
 'monthlyPayment': monthlyPayment,
@@ -336,8 +346,10 @@ class LoanRequestModel {
 factory LoanRequestModel.fromJson(Map<String, dynamic> j) => LoanRequestModel(
 id: j['id'] ?? '',
 memberId: j['memberId'] ?? '',
+loanAccountId: j['loanAccountId'],
 memberName: j['memberName'] ?? '',
 loanType: j['loanType'] ?? '',
+interestRate: (j['interestRate'] ?? 12.0).toDouble(),
 amount: (j['amount'] ?? 0.0).toDouble(),
 months: j['months'] ?? 12,
 monthlyPayment: (j['monthlyPayment'] ?? 0.0).toDouble(),
@@ -355,12 +367,14 @@ String id;
 String reason;
 double amount;
 String spentBy;
+String approvedBy;
 String date;
 ExpenseModel({
 required this.id,
 required this.reason,
 required this.amount,
 required this.spentBy,
+this.approvedBy = 'Admin',
 required this.date,
 });
 Map<String, dynamic> toJson() => {
@@ -368,6 +382,7 @@ Map<String, dynamic> toJson() => {
 'reason': reason,
 'amount': amount,
 'spentBy': spentBy,
+'approvedBy': approvedBy,
 'date': date,
 };
 factory ExpenseModel.fromJson(Map<String, dynamic> j) => ExpenseModel(
@@ -375,6 +390,7 @@ id: j['id'] ?? '',
 reason: j['reason'] ?? '',
 amount: (j['amount'] ?? 0.0).toDouble(),
 spentBy: j['spentBy'] ?? '',
+approvedBy: j['approvedBy'] ?? 'Admin',
 date: j['date'] ?? '',
 );
 }
