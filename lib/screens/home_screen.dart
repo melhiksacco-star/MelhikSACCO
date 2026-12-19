@@ -121,13 +121,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   DropdownButtonFormField<String>(
                     dropdownColor: const Color(0xFF161B22),
                     style: const TextStyle(color: Colors.white, fontSize: 13),
-                    value: selectedType,
+                    initialValue: selectedType,
                     items: const [
                       DropdownMenuItem(value: 'ቁጠባ | Saving', child: Text('ቁጠባ | Saving')),
                       DropdownMenuItem(value: 'ዕጣ | Share', child: Text('ዕጣ | Share')),
                       DropdownMenuItem(value: 'ብድር መመለሻ | Loan Repay', child: Text('ብድር መመለሻ | Loan Repay')),
                     ],
-                    onChanged: (v) => setDlgState(() => selectedType = v!),
+                    onChanged: (v) => setDlgState(() => selectedType = v ?? 'ቁጠባ | Saving'),
                     decoration: InputDecoration(
                       border: const OutlineInputBorder(),
                       labelText: isAm ? 'የክፍያ አይነት' : 'Payment Type',
@@ -250,7 +250,6 @@ crossAxisAlignment: CrossAxisAlignment.stretch,
 children: [
 MemberHeaderBanner(member: user),
 const SizedBox(height: 10),
-// የቁጠባ እና የብድር መለያ ቁጥሮች (MLK/SAV/00001 እና MLK/LOAN/00001)
 Container(
 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
 decoration: BoxDecoration(
@@ -370,4 +369,5 @@ Text(v, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white,
 );
 }
 }
+
 
