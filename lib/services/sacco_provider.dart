@@ -203,6 +203,16 @@ members[idx].isApproved = true;
 await saveData();
 }
 }
+Future updateMember(MemberModel updated) async {
+final idx = members.indexWhere((m) => m.id == updated.id);
+if (idx != -1) {
+members[idx] = updated;
+if (currentUser?.id == updated.id) {
+currentUser = updated;
+}
+await saveData();
+}
+}
 Future submitPayment(PaymentRequestModel req) async {
 paymentRequests.add(req);
 await saveData();
@@ -306,12 +316,12 @@ excelDocs[idx].fileName = name;
 try {
 final content = await File(path).readAsString();
 final lines = content.split(RegExp(r'\r?\n')).where((l) => l.trim().isNotEmpty).toList();
-final tableRows = <List>[];
+final List<List> tableRows = [];
 if (lines.isNotEmpty) {
-final headers = lines.first.split(',').map((h) => h.trim().replaceAll('"', '')).toList();
+final List headers = lines.first.split(',').map((h) => h.trim().replaceAll('"', '')).toList();
 tableRows.add(headers);
 for (int i = 1; i < lines.length; i++) {
-final cols = lines[i].split(',').map((c) => c.trim().replaceAll('"', '')).toList();
+final List cols = lines[i].split(',').map((c) => c.trim().replaceAll('"', '')).toList();
 if (cols.isEmpty) continue;
 tableRows.add(cols);
 final memberId = cols[0].toUpperCase();
@@ -323,7 +333,7 @@ final rowMap = <String, String>{
 for (int c = 0; c < headers.length && c < cols.length; c++) {
 rowMap[headers[c]] = cols[c];
 }
-memberExcelActivities.putIfAbsent(memberId, () => <Map<String, String>>[]);
+memberExcelActivities.putIfAbsent(memberId, () => []);
 memberExcelActivities[memberId]!.add(rowMap);
 final mIdx = members.indexWhere((m) => m.id.toUpperCase() == memberId || m.loanAccountId.toUpperCase() == memberId);
 if (mIdx != -1 && cols.length > 1) {
@@ -337,15 +347,9 @@ if (key == 'xl_dividend' && val > 0) members[mIdx].dividend = val;
 }
 }
 }
-        uploadedExcelTables[key] = tableRows.map((r) => List<String>.from(r)).toList();
-
+uploadedExcelTables[key] = tableRows.map((r) => List.from(r)).toList();
 } catch (_) {}
 await saveData();
 }
 }
 }
-
-
-
-
-
