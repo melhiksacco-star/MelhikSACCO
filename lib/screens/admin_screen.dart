@@ -597,25 +597,28 @@ isAm ? '3. የገቢና ወጪ መቆጣጠሪያ ማስያ (Budget Calculator)'
 style: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fontSize: 14),
 ),
 const SizedBox(height: 10),
-TextField(
-controller: simIncomeCtrl,
-keyboardType: const TextInputType.numberWithOptions(decimal: true),
-style: const TextStyle(color: Colors.white),
-onChanged: () => setState(() {}),
-decoration: InputDecoration(
-labelText: isAm ? 'ታሳቢ ተጨማሪ ገቢ (ETB)' : 'Projected Additional Income (ETB)',
-border: const OutlineInputBorder(),
-),
-),
-const SizedBox(height: 10),
-TextField(
-controller: simExpenseCtrl,
-keyboardType: const TextInputType.numberWithOptions(decimal: true),
-style: const TextStyle(color: Colors.white),
-onChanged: () => setState(() {}),
-decoration: InputDecoration(
-labelText: isAm ? 'ታሳቢ ተጨማሪ ወጪ (ETB)' : 'Projected Additional Expense (ETB)',
-border: const OutlineInputBorder(),
+                TextField(
+                  controller: _simIncomeCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  style: const TextStyle(color: Colors.white),
+                  onChanged: (String _) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: isAm ? 'ታሳቢ ተጨማሪ ገቢ (ETB)' : 'Projected Additional Income (ETB)',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _simExpenseCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  style: const TextStyle(color: Colors.white),
+                  onChanged: (String _) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: isAm ? 'ታሳቢ ተጨማሪ ወጪ (ETB)' : 'Projected Additional Expense (ETB)',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+
 ),
 ),
 const Divider(color: Colors.white24, height: 20),
