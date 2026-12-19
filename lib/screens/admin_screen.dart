@@ -21,7 +21,9 @@ class AdminScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF161B22),
         title: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822))),
         content: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(path), fit: BoxFit.contain)),
-        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('ዝጋ', style: TextStyle(color: Color(0xFFE5B822))))],
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('ዝጋ', style: TextStyle(color: Color(0xFFE5B822)))),
+        ],
       ),
     );
   }
@@ -293,9 +295,7 @@ Tab(text: isAm ? 'Excel / XLSM' : 'Excel / XLSM'),
 ),
 body: TabBarView(
 children: [
-// 1. አጠቃላይ ገቢና ወጪ መቆጣጠሪያ ማስያና መመልከቻ ገጽ
 _FinancialLedgerTab(provider: provider, isAm: isAm),
-// 2. አባላት ማጽደቂያ
 pendingMembers.isEmpty
 ? const Center(child: Text('ማጽደቅ የሚጠብቅ አዲስ አባል የለም', style: TextStyle(color: Colors.white70)))
 : ListView.builder(
@@ -357,7 +357,6 @@ label: const Text('አባልነቱን አጽድቅ'),
 );
 },
 ),
-// 3. ክፍያዎች ማጽደቂያ
 pendingPayments.isEmpty
 ? const Center(child: Text('ማጽደቅ የሚጠብቅ ክፍያ የለም', style: TextStyle(color: Colors.white70)))
 : ListView.builder(
@@ -399,7 +398,6 @@ label: const Text('ክፍያውን አጽድቅ'),
 );
 },
 ),
-// 4. ብድር ማጽደቂያ
 pendingLoans.isEmpty
 ? const Center(child: Text('ማጽደቅ የሚጠብቅ ብድር የለም', style: TextStyle(color: Colors.white70)))
 : ListView.builder(
@@ -429,7 +427,6 @@ child: Text(guarantorApproved ? 'አጽድቅ' : 'ዋስ አላጸደቀም', st
 );
 },
 ),
-// 5. የወጪ መዝገብ (መጠን፣ ምክንያት፣ ያወጣው አካል)
 Scaffold(
 backgroundColor: const Color(0xFF0D1117),
 floatingActionButton: FloatingActionButton.extended(
@@ -459,7 +456,6 @@ trailing: Text('${FormatUtils.money(e.amount)} ETB', style: const TextStyle(font
 },
 ),
 ),
-// 6. ስለ ማኅበሩ ላይ ያሉት ዋና ዋና ርዕሶች (በክሊክ የሚከፈቱ)
 ListView.builder(
 padding: const EdgeInsets.all(12),
 itemCount: provider.policyDocs.length,
@@ -474,7 +470,6 @@ onUploadTap: () => _pickAndSaveFile(context, provider, doc.key, false),
 );
 },
 ),
-// 7. Excel / XLSM መጫኛና መመልከቻ
 ListView.builder(
 padding: const EdgeInsets.all(12),
 itemCount: provider.excelDocs.length,
@@ -502,10 +497,7 @@ const _FinancialLedgerTab({required this.provider, required this.isAm});
 @override
 State<_FinancialLedgerTab> createState() => _FinancialLedgerTabState();
 }
-const SizedBox(height: 10),
-                TextField(
-                  controller: _simIncomeCtrl,
-        class _FinancialLedgerTabState extends State<_FinancialLedgerTab> {
+class _FinancialLedgerTabState extends State<_FinancialLedgerTab> {
 final _simIncomeCtrl = TextEditingController();
 final _simExpenseCtrl = TextEditingController();
 @override
@@ -553,8 +545,10 @@ border: Border.all(color: Colors.grey.shade800),
 child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
-Text(isAm ? '1. ዝርዝር የገቢ ምንጮች (Total Income)' : '1. Income Breakdown',
-style: const TextStyle(color: Color(0xFF3FB950), fontWeight: FontWeight.bold, fontSize: 14)),
+Text(
+isAm ? '1. ዝርዝር የገቢ ምንጮች (Total Income)' : '1. Income Breakdown',
+style: const TextStyle(color: Color(0xFF3FB950), fontWeight: FontWeight.bold, fontSize: 14),
+),
 const Divider(color: Colors.white24),
 _ledgerRow(isAm ? 'ጠቅላላ የአባላት ቁጠባ:' : 'Members Savings:', '${FormatUtils.money(p.totalSocietySavings)} ETB', Colors.white),
 _ledgerRow(isAm ? 'ጠቅላላ የዕጣ ካፒታል:' : 'Members Share Capital:', '${FormatUtils.money(p.totalSocietyShares)} ETB', Colors.white),
@@ -575,8 +569,10 @@ border: Border.all(color: Colors.grey.shade800),
 child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
-Text(isAm ? '2. ወጪዎችና የተሰራጩ ብድሮች' : '2. Expenses & Disbursed Loans',
-style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 14)),
+Text(
+isAm ? '2. ወጪዎችና የተሰራጩ ብድሮች' : '2. Expenses & Disbursed Loans',
+style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 14),
+),
 const Divider(color: Colors.white24),
 _ledgerRow(isAm ? 'ጠቅላላ አስተዳደራዊ ወጪ:' : 'Total Admin Expenses:', '${FormatUtils.money(p.totalSocietyExpenses)} ETB', Colors.redAccent),
 _ledgerRow(isAm ? 'ለአባላት የተሰራጨ ብድር:' : 'Loans Disbursed:', '${FormatUtils.money(p.totalSocietyLoansDisbursed)} ETB', Colors.orangeAccent),
@@ -584,153 +580,66 @@ _ledgerRow(isAm ? 'ለአባላት የተሰራጨ ብድር:' : 'Loans Disburse
 ),
 ),
 const SizedBox(height: 14),
-// የገቢና ወጪ መቆጣጠሪያ ማስያ (What-If Financial Calculator)
-class _FinancialLedgerTabState extends State<_FinancialLedgerTab> {
-  final _simIncomeCtrl = TextEditingController();
-  final _simExpenseCtrl = TextEditingController();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = widget.provider;
-    final isAm = widget.isAm;
-
-    final simInc = double.tryParse(_simIncomeCtrl.text.replaceAll(',', '').trim()) ?? 0.0;
-    final simExp = double.tryParse(_simExpenseCtrl.text.replaceAll(',', '').trim()) ?? 0.0;
-    final projectedNet = (p.totalSocietyCapital + simInc) - simExp;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF0F6B4B), Color(0xFF161B22)]),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE5B822), width: 1.2),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isAm ? 'የማኅበሩ አጠቃላይ የፋይናንስ ሚዛን (Net Capital)' : 'Society Net Capital Balance',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${FormatUtils.money(p.totalSocietyCapital)} ETB',
-                  style: const TextStyle(color: Color(0xFFE5B822), fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF161B22),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.grey.shade800),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isAm ? '1. ዝርዝር የገቢ ምንጮች (Total Income)' : '1. Income Breakdown',
-                  style: const TextStyle(color: Color(0xFF3FB950), fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                const Divider(color: Colors.white24),
-                _ledgerRow(isAm ? 'ጠቅላላ የአባላት ቁጠባ:' : 'Members Savings:', '${FormatUtils.money(p.totalSocietySavings)} ETB', Colors.white),
-                _ledgerRow(isAm ? 'ጠቅላላ የዕጣ ካፒታል:' : 'Members Share Capital:', '${FormatUtils.money(p.totalSocietyShares)} ETB', Colors.white),
-                _ledgerRow(isAm ? 'ከብድር ወለድ የተገኘ ገቢ:' : 'Loan Interest Income:', '${FormatUtils.money(p.totalLoanInterestIncome)} ETB', Colors.white),
-                const Divider(color: Colors.white24),
-                _ledgerRow(isAm ? 'ጠቅላላ ገቢ (Total Income):' : 'Total Income:', '${FormatUtils.money(p.totalSocietyIncome)} ETB', const Color(0xFF3FB950)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF161B22),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.grey.shade800),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isAm ? '2. ወጪዎችና የተሰራጩ ብድሮች' : '2. Expenses & Disbursed Loans',
-                  style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                const Divider(color: Colors.white24),
-                _ledgerRow(isAm ? 'ጠቅላላ አስተዳደራዊ ወጪ:' : 'Total Admin Expenses:', '${FormatUtils.money(p.totalSocietyExpenses)} ETB', Colors.redAccent),
-                _ledgerRow(isAm ? 'ለአባላት የተሰራጨ ብድር:' : 'Loans Disbursed:', '${FormatUtils.money(p.totalSocietyLoansDisbursed)} ETB', Colors.orangeAccent),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF161B22),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE5B822).withValues(alpha: 0.5)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isAm ? '3. የገቢና ወጪ መቆጣጠሪያ ማስያ (Budget Calculator)' : '3. Income & Expense Calculator',
-                  style: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _simIncomeCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(color: Colors.white),
-                  onChanged: (String _) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: isAm ? 'ታሳቢ ተጨማሪ ገቢ (ETB)' : 'Projected Additional Income (ETB)',
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _simExpenseCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(color: Colors.white),
-                  onChanged: (String _) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: isAm ? 'ታሳቢ ተጨማሪ ወጪ (ETB)' : 'Projected Additional Expense (ETB)',
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                const Divider(color: Colors.white24, height: 20),
-                _ledgerRow(
-                  isAm ? 'የተጣራ ቀሪ ካፒታል (Projected Net):' : 'Projected Net Balance:',
-                  '${FormatUtils.money(projectedNet)} ETB',
-                  projectedNet >= 0 ? const Color(0xFF3FB950) : Colors.redAccent,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _ledgerRow(String label, String val, Color valColor) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
-          Text(val, style: TextStyle(color: valColor, fontWeight: FontWeight.bold, fontSize: 13)),
-        ],
-      ),
-    );
-  }
+Container(
+padding: const EdgeInsets.all(14),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: const Color(0xFFE5B822).withValues(alpha: 0.5)),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(
+isAm ? '3. የገቢና ወጪ መቆጣጠሪያ ማስያ (Budget Calculator)' : '3. Income & Expense Calculator',
+style: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fontSize: 14),
+),
+const SizedBox(height: 10),
+TextField(
+controller: _simIncomeCtrl,
+keyboardType: const TextInputType.numberWithOptions(decimal: true),
+style: const TextStyle(color: Colors.white),
+onChanged: (String _) => setState(() {}),
+decoration: InputDecoration(
+labelText: isAm ? 'ታሳቢ ተጨማሪ ገቢ (ETB)' : 'Projected Additional Income (ETB)',
+border: const OutlineInputBorder(),
+),
+),
+const SizedBox(height: 10),
+TextField(
+controller: _simExpenseCtrl,
+keyboardType: const TextInputType.numberWithOptions(decimal: true),
+style: const TextStyle(color: Colors.white),
+onChanged: (String _) => setState(() {}),
+decoration: InputDecoration(
+labelText: isAm ? 'ታሳቢ ተጨማሪ ወጪ (ETB)' : 'Projected Additional Expense (ETB)',
+border: const OutlineInputBorder(),
+),
+),
+const Divider(color: Colors.white24, height: 20),
+_ledgerRow(
+isAm ? 'የተጣራ ቀሪ ካፒታል (Projected Net):' : 'Projected Net Balance:',
+'${FormatUtils.money(projectedNet)} ETB',
+projectedNet >= 0 ? const Color(0xFF3FB950) : Colors.redAccent,
+),
+],
+),
+),
+],
+),
+);
 }
+Widget _ledgerRow(String label, String val, Color valColor) {
+return Padding(
+padding: const EdgeInsets.symmetric(vertical: 4),
+child: Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+Text(val, style: TextStyle(color: valColor, fontWeight: FontWeight.bold, fontSize: 13)),
+],
+),
+);
+}
+}
+
