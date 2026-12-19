@@ -121,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   DropdownButtonFormField<String>(
                     dropdownColor: const Color(0xFF161B22),
                     style: const TextStyle(color: Colors.white, fontSize: 13),
-                    initialValue: selectedType,
+                                        value: selectedType,
                     items: const [
                       DropdownMenuItem(value: 'ቁጠባ | Saving', child: Text('ቁጠባ | Saving')),
                       DropdownMenuItem(value: 'ዕጣ | Share', child: Text('ዕጣ | Share')),
