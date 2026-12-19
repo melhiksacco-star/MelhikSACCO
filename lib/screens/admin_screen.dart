@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import '../models/sacco_models.dart';
 import '../services/export_service.dart';
 import '../services/sacco_provider.dart';
+import '../utils/format_utils.dart';
 
 class AdminScreen extends StatelessWidget {
   const AdminScreen({super.key});
@@ -29,34 +29,57 @@ class AdminScreen extends StatelessWidget {
   void _showAddExpenseDialog(BuildContext context, SaccoProvider provider) {
     final reasonCtrl = TextEditingController();
     final amountCtrl = TextEditingController();
+    final spentByCtrl = TextEditingController();
     showDialog(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
         backgroundColor: const Color(0xFF161B22),
-        title: const Text('አዲስ ወጪ መመዝገቢያ', style: TextStyle(color: Color(0xFFE5B822))),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: reasonCtrl, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'የወጪው ምክንያት')),
-            const SizedBox(height: 8),
-            TextField(controller: amountCtrl, style: const TextStyle(color: Colors.white), keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'የገንዘብ መጠን (ብር)')),
-          ],
+        title: const Text('አዲስ የወጪ መመዝገቢያ', style: TextStyle(color: Color(0xFFE5B822), fontSize: 15, fontWeight: FontWeight.bold)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: amountCtrl,
+                style: const TextStyle(color: Colors.white),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'የወጣው ገንዘብ መጠን (ETB)', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: reasonCtrl,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(labelText: 'የወጪው ምክንያት (Reason)', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: spentByCtrl,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(labelText: 'ወጪውን ያወጣው አካል (Spent By)', border: OutlineInputBorder()),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('ሰርዝ')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
             onPressed: () {
-              final amt = double.tryParse(amountCtrl.text) ?? 0.0;
-              if (reasonCtrl.text.isNotEmpty && amt > 0) {
+              final amt = double.tryParse(amountCtrl.text.replaceAll(',', '').trim()) ?? 0.0;
+              if (reasonCtrl.text.trim().isNotEmpty && spentByCtrl.text.trim().isNotEmpty && amt > 0) {
                 provider.addExpense(ExpenseModel(
                   id: 'EXP-${DateTime.now().millisecondsSinceEpoch}',
                   reason: reasonCtrl.text.trim(),
                   amount: amt,
-                  spentBy: provider.currentUser?.fullNameAm ?? 'Admin',
+                  spentBy: spentByCtrl.text.trim(),
+                  approvedBy: provider.currentUser?.fullNameAm ?? 'Admin',
                   date: DateTime.now().toString().split(' ')[0],
                 ));
                 Navigator.of(ctx).pop();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('እባክዎ መጠን፣ ምክንያት እና ያወጣውን አካል በሙሉ ያስገቡ!'), backgroundColor: Colors.redAccent),
+                );
               }
             },
             child: const Text('መዝግብ'),
@@ -89,7 +112,7 @@ class AdminScreen extends StatelessWidget {
     final rows = provider.uploadedExcelTables[doc.key] ?? [];
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (BuildContext ctx) => AlertDialog(
         backgroundColor: const Color(0xFF161B22),
         title: Text(doc.titleAm, style: const TextStyle(color: Color(0xFFE5B822), fontSize: 15, fontWeight: FontWeight.bold)),
         content: SizedBox(
@@ -126,23 +149,26 @@ class AdminScreen extends StatelessWidget {
                     ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ዝጋ', style: TextStyle(color: Color(0xFFE5B822)))),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('ዝጋ', style: TextStyle(color: Color(0xFFE5B822)))),
         ],
       ),
     );
   }
 
-  Future<void> _openPdfFile(BuildContext context, PolicyDocModel doc) async {
+  Future<void> _openPdfSamplePreview(BuildContext context, PolicyDocModel doc) async {
     if (doc.filePath == null || doc.filePath!.isEmpty || !File(doc.filePath!).existsSync()) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ምንም የተጫነ PDF ፋይል አልተገኘም')));
       return;
     }
-    final bytes = await File(doc.filePath!).readAsBytes();
-    await Printing.layoutPdf(onLayout: (_) async => bytes, name: doc.fileName ?? doc.titleEn);
+    await ExportService.openPdfPreviewAndDownload(
+      context,
+      title: doc.titleAm,
+      fileName: doc.fileName ?? '${doc.key}.pdf',
+      buildBytes: () => File(doc.filePath!).readAsBytes(),
+    );
   }
 
   Widget _buildInteractiveCard({
-    required BuildContext context,
     required PolicyDocModel doc,
     required IconData icon,
     required String uploadLabel,
@@ -194,39 +220,38 @@ class AdminScreen extends StatelessWidget {
                 if (hasFile) ...[
                   Expanded(
                     child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFE5B822), side: const BorderSide(color: Color(0xFFE5B822))),
-                      onPressed: onCardTap,
-                      icon: const Icon(Icons.visibility, size: 16),
-                      label: const Text('ክፈትና እይ', style: TextStyle(fontSize: 12)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
-                    onPressed: onUploadTap,
-                    icon: const Icon(Icons.upload_file, size: 16, color: Color(0xFFE5B822)),
-                    label: Text(uploadLabel, style: const TextStyle(fontSize: 12)),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<SaccoProvider>();
-    final isAm = provider.isAmharic;
-    final pendingMembers = provider.members.where((m) => !m.isApproved).toList();
+style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFE5B822), side: const BorderSide(color: Color(0xFFE5B822))),
+onPressed: onCardTap,
+icon: const Icon(Icons.visibility, size: 16),
+label: const Text('ክፈትና እይ', style: TextStyle(fontSize: 12)),
+),
+),
+const SizedBox(width: 8),
+],
+Expanded(
+child: ElevatedButton.icon(
+style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
+onPressed: onUploadTap,
+icon: const Icon(Icons.upload_file, size: 16, color: Color(0xFFE5B822)),
+label: Text(uploadLabel, style: const TextStyle(fontSize: 12)),
+),
+),
+],
+),
+],
+),
+),
+);
+}
+@override
+Widget build(BuildContext context) {
+final provider = context.watch();
+final isAm = provider.isAmharic;
+final pendingMembers = provider.members.where((m) => !m.isApproved).toList();
 final pendingPayments = provider.paymentRequests.where((p) => !p.isApproved).toList();
 final pendingLoans = provider.loanRequests.where((l) => !l.isApproved).toList();
 return DefaultTabController(
-length: 6,
+length: 7,
 child: Scaffold(
 backgroundColor: const Color(0xFF0D1117),
 appBar: AppBar(
@@ -256,17 +281,21 @@ indicatorColor: const Color(0xFFE5B822),
 labelColor: const Color(0xFFE5B822),
 unselectedLabelColor: Colors.white70,
 tabs: [
+Tab(text: isAm ? 'ገቢና ወጪ መቆጣጠሪያ' : 'Income & Expense Ledger'),
 Tab(text: '${isAm ? "አባላት" : "Members"} (${pendingMembers.length})'),
 Tab(text: '${isAm ? "ክፍያዎች" : "Payments"} (${pendingPayments.length})'),
 Tab(text: '${isAm ? "ብድር" : "Loans"} (${pendingLoans.length})'),
-Tab(text: isAm ? 'ወጪዎች' : 'Expenses'),
-Tab(text: isAm ? 'Excel / XLSM መጫኛ' : 'Excel / XLSM'),
-Tab(text: isAm ? 'የማኅበሩ ደንቦች' : 'Bylaws (PDF)'),
+Tab(text: isAm ? 'የወጪ መዝገብ' : 'Expenses'),
+Tab(text: isAm ? 'ስለ ማኅበሩ (ዋና ዋና ርዕሶች)' : 'About Society Topics'),
+Tab(text: isAm ? 'Excel / XLSM' : 'Excel / XLSM'),
 ],
 ),
 ),
 body: TabBarView(
 children: [
+// 1. አጠቃላይ ገቢና ወጪ መቆጣጠሪያ ማስያና መመልከቻ ገጽ
+_FinancialLedgerTab(provider: provider, isAm: isAm),
+// 2. አባላት ማጽደቂያ
 pendingMembers.isEmpty
 ? const Center(child: Text('ማጽደቅ የሚጠብቅ አዲስ አባል የለም', style: TextStyle(color: Colors.white70)))
 : ListView.builder(
@@ -298,8 +327,8 @@ child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
 Text('${m.fullNameAm} (${m.id})', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-Text(m.fullNameEn, style: const TextStyle(fontSize: 12, color: Colors.white60)),
-Text('FAN: ${m.faydaFan} | ስልክ: ${m.phone}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
+Text('የብድር መለያ: ${m.loanAccountId}', style: const TextStyle(fontSize: 11.5, color: Color(0xFFE5B822))),
+Text('FAN: ${m.faydaFan} | ስልክ: +251 ${m.phone}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
 ],
 ),
 ),
@@ -307,8 +336,7 @@ Text('FAN: ${m.faydaFan} | ስልክ: ${m.phone}', style: const TextStyle(fontSi
 ),
 const Divider(color: Colors.white24),
 Text('አድራሻ: ${m.fullAddressAm} | ጾታ: ${m.genderAm} | ዕድሜ: ${m.age}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
-Text('የሥራ ዘርፍ: ${m.occupation}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
-Text('ወራሽ: ${m.benFullNameAm} (${m.benRelationship}) - ${m.benPhone}', style: const TextStyle(fontSize: 12, color: Color(0xFFE5B822))),
+Text('ወራሽ: ${m.benFullNameAm} (${m.benRelationship}) - +251 ${m.benPhone}', style: const TextStyle(fontSize: 12, color: Color(0xFFE5B822))),
 const SizedBox(height: 8),
 Row(
 mainAxisAlignment: MainAxisAlignment.end,
@@ -329,6 +357,7 @@ label: const Text('አባልነቱን አጽድቅ'),
 );
 },
 ),
+// 3. ክፍያዎች ማጽደቂያ
 pendingPayments.isEmpty
 ? const Center(child: Text('ማጽደቅ የሚጠብቅ ክፍያ የለም', style: TextStyle(color: Colors.white70)))
 : ListView.builder(
@@ -348,7 +377,8 @@ Text('${p.memberName} (${p.memberId})', style: const TextStyle(fontWeight: FontW
 Text('አይነት: ${p.type} | ቀን: ${p.paymentDate}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
 Text('ደረሰኝ ቁጥር: ${p.receiptNo}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white70)),
 const SizedBox(height: 4),
-Text('ጠቅላላ: ${p.amount.toStringAsFixed(2)} | የባንክ ክፍያ: -${p.bankServiceCharge.toStringAsFixed(2)} | የተጣራ: ${p.netAmount.toStringAsFixed(2)} ብር', style: const TextStyle(fontSize: 12, color: Color(0xFFE5B822), fontWeight: FontWeight.bold)),
+Text('ጠቅላላ: ${FormatUtils.money(p.amount)} | የባንክ ክፍያ: -${FormatUtils.money(p.bankServiceCharge)} | የተጣራ: ${FormatUtils.money(p.netAmount)} ETB',
+style: const TextStyle(fontSize: 12, color: Color(0xFFE5B822), fontWeight: FontWeight.bold)),
 const SizedBox(height: 8),
 Row(
 mainAxisAlignment: MainAxisAlignment.end,
@@ -369,6 +399,7 @@ label: const Text('ክፍያውን አጽድቅ'),
 );
 },
 ),
+// 4. ብድር ማጽደቂያ
 pendingLoans.isEmpty
 ? const Center(child: Text('ማጽደቅ የሚጠብቅ ብድር የለም', style: TextStyle(color: Colors.white70)))
 : ListView.builder(
@@ -380,10 +411,10 @@ final guarantorApproved = l.guarantorStatus == 'approved';
 return Card(
 color: const Color(0xFF161B22),
 child: ListTile(
-title: Text('${l.memberName} (${l.memberId}) - ${l.amount.toStringAsFixed(2)} ብር', style: const TextStyle(color: Colors.white, fontSize: 13.5)),
+title: Text('${l.memberName} (${l.loanAccountId}) - ${FormatUtils.money(l.amount)} ETB', style: const TextStyle(color: Colors.white, fontSize: 13)),
 subtitle: Text(
-'ወራት: ${l.months} | ዋስ: ${l.guarantorId} (${l.guarantorStatus.toUpperCase()})\nተመላሽ: ${l.totalReturn.toStringAsFixed(2)} ብር',
-style: TextStyle(color: guarantorApproved ? const Color(0xFF3FB950) : Colors.orangeAccent, fontSize: 12),
+'${l.loanType} (${l.interestRate}%) | ዋስ: ${l.guarantorId} (${l.guarantorStatus.toUpperCase()})\nተመላሽ: ${FormatUtils.money(l.totalReturn)} ETB',
+style: TextStyle(color: guarantorApproved ? const Color(0xFF3FB950) : Colors.orangeAccent, fontSize: 11.5),
 ),
 isThreeLine: true,
 trailing: ElevatedButton(
@@ -398,12 +429,14 @@ child: Text(guarantorApproved ? 'አጽድቅ' : 'ዋስ አላጸደቀም', st
 );
 },
 ),
+// 5. የወጪ መዝገብ (መጠን፣ ምክንያት፣ ያወጣው አካል)
 Scaffold(
 backgroundColor: const Color(0xFF0D1117),
-floatingActionButton: FloatingActionButton(
+floatingActionButton: FloatingActionButton.extended(
 backgroundColor: const Color(0xFF0F6B4B),
 onPressed: () => _showAddExpenseDialog(context, provider),
-child: const Icon(Icons.add, color: Color(0xFFE5B822)),
+icon: const Icon(Icons.add, color: Color(0xFFE5B822)),
+label: const Text('ወጪ መዝግብ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
 ),
 body: provider.expenses.isEmpty
 ? const Center(child: Text('የተመዘገበ ወጪ የለም', style: TextStyle(color: Colors.white70)))
@@ -414,42 +447,45 @@ itemBuilder: (BuildContext ctx, int i) {
 final e = provider.expenses[i];
 return Card(
 color: const Color(0xFF161B22),
+margin: const EdgeInsets.only(bottom: 8),
 child: ListTile(
-title: Text(e.reason, style: const TextStyle(color: Colors.white)),
-subtitle: Text('ቀን: ${e.date} | በ: ${e.spentBy}', style: const TextStyle(color: Colors.white70)),
-trailing: Text('${e.amount.toStringAsFixed(2)} ብር', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent)),
+leading: const CircleAvatar(backgroundColor: Colors.redAccent, child: Icon(Icons.receipt_long, color: Colors.white, size: 18)),
+title: Text('ምክንያት: ${e.reason}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5)),
+subtitle: Text('ያወጣው አካል: ${e.spentBy} | ያጸደቀው: ${e.approvedBy}\nቀን: ${e.date}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+isThreeLine: true,
+trailing: Text('${FormatUtils.money(e.amount)} ETB', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent, fontSize: 13)),
 ),
 );
 },
 ),
 ),
-ListView.builder(
-padding: const EdgeInsets.all(12),
-itemCount: provider.excelDocs.length,
-itemBuilder: (BuildContext ctx, int i) {
-final doc = provider.excelDocs[i];
-return _buildInteractiveCard(
-context: context,
-doc: doc,
-icon: Icons.table_chart_rounded,
-uploadLabel: 'Excel / XLSM ጫን',
-onCardTap: () => _openExcelContentDialog(context, provider, doc),
-onUploadTap: () => _pickAndSaveFile(context, provider, doc.key, true),
-);
-},
-),
+// 6. ስለ ማኅበሩ ላይ ያሉት ዋና ዋና ርዕሶች (በክሊክ የሚከፈቱ)
 ListView.builder(
 padding: const EdgeInsets.all(12),
 itemCount: provider.policyDocs.length,
 itemBuilder: (BuildContext ctx, int i) {
 final doc = provider.policyDocs[i];
 return _buildInteractiveCard(
-context: context,
 doc: doc,
-icon: Icons.picture_as_pdf_rounded,
-uploadLabel: 'PDF ጫን',
-onCardTap: () => _openPdfFile(context, doc),
+icon: Icons.menu_book_rounded,
+uploadLabel: 'PDF ጫን / ቀይር',
+onCardTap: () => _openPdfSamplePreview(context, doc),
 onUploadTap: () => _pickAndSaveFile(context, provider, doc.key, false),
+);
+},
+),
+// 7. Excel / XLSM መጫኛና መመልከቻ
+ListView.builder(
+padding: const EdgeInsets.all(12),
+itemCount: provider.excelDocs.length,
+itemBuilder: (BuildContext ctx, int i) {
+final doc = provider.excelDocs[i];
+return _buildInteractiveCard(
+doc: doc,
+icon: Icons.table_chart_rounded,
+uploadLabel: 'Excel / XLSM ጫን',
+onCardTap: () => _openExcelContentDialog(context, provider, doc),
+onUploadTap: () => _pickAndSaveFile(context, provider, doc.key, true),
 );
 },
 ),
@@ -459,4 +495,154 @@ onUploadTap: () => _pickAndSaveFile(context, provider, doc.key, false),
 );
 }
 }
+class _FinancialLedgerTab extends StatefulWidget {
+final SaccoProvider provider;
+final bool isAm;
+const _FinancialLedgerTab({required this.provider, required this.isAm});
+@override
+State<_FinancialLedgerTab> createState() => _FinancialLedgerTabState();
+}
+class _FinancialLedgerTabState extends State<_FinancialLedgerTab> {
+final _simIncomeCtrl = TextEditingController();
+final _simExpenseCtrl = TextEditingController();
+@override
+Widget build(BuildContext context) {
+final p = widget.provider;
+final isAm = widget.isAm;
+final simInc = double.tryParse(_simIncomeCtrl.text.replaceAll(',', '').trim()) ?? 0.0;
+final simExp = double.tryParse(_simExpenseCtrl.text.replaceAll(',', '').trim()) ?? 0.0;
+final projectedNet = (p.totalSocietyCapital + simInc) - simExp;
+return SingleChildScrollView(
+padding: const EdgeInsets.all(14),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.stretch,
+children: [
+Container(
+padding: const EdgeInsets.all(16),
+decoration: BoxDecoration(
+gradient: const LinearGradient(colors: [Color(0xFF0F6B4B), Color(0xFF161B22)]),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: const Color(0xFFE5B822), width: 1.2),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(
+isAm ? 'የማኅበሩ አጠቃላይ የፋይናንስ ሚዛን (Net Capital)' : 'Society Net Capital Balance',
+style: const TextStyle(color: Colors.white70, fontSize: 12),
+),
+const SizedBox(height: 6),
+Text(
+'${FormatUtils.money(p.totalSocietyCapital)} ETB',
+style: const TextStyle(color: Color(0xFFE5B822), fontSize: 22, fontWeight: FontWeight.bold),
+),
+],
+),
+),
+const SizedBox(height: 14),
+Container(
+padding: const EdgeInsets.all(14),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: Colors.grey.shade800),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(isAm ? '1. ዝርዝር የገቢ ምንጮች (Total Income)' : '1. Income Breakdown',
+style: const TextStyle(color: Color(0xFF3FB950), fontWeight: FontWeight.bold, fontSize: 14)),
+const Divider(color: Colors.white24),
+_ledgerRow(isAm ? 'ጠቅላላ የአባላት ቁጠባ:' : 'Members Savings:', '${FormatUtils.money(p.totalSocietySavings)} ETB', Colors.white),
+_ledgerRow(isAm ? 'ጠቅላላ የዕጣ ካፒታል:' : 'Members Share Capital:', '${FormatUtils.money(p.totalSocietyShares)} ETB', Colors.white),
+_ledgerRow(isAm ? 'ከብድር ወለድ የተገኘ ገቢ:' : 'Loan Interest Income:', '${FormatUtils.money(p.totalLoanInterestIncome)} ETB', Colors.white),
+const Divider(color: Colors.white24),
+_ledgerRow(isAm ? 'ጠቅላላ ገቢ (Total Income):' : 'Total Income:', '${FormatUtils.money(p.totalSocietyIncome)} ETB', const Color(0xFF3FB950)),
+],
+),
+),
+const SizedBox(height: 12),
+Container(
+padding: const EdgeInsets.all(14),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: Colors.grey.shade800),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(isAm ? '2. ወጪዎችና የተሰራጩ ብድሮች' : '2. Expenses & Disbursed Loans',
+style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 14)),
+const Divider(color: Colors.white24),
+_ledgerRow(isAm ? 'ጠቅላላ አስተዳደራዊ ወጪ:' : 'Total Admin Expenses:', '${FormatUtils.money(p.totalSocietyExpenses)} ETB', Colors.redAccent),
+_ledgerRow(isAm ? 'ለአባላት የተሰራጨ ብድር:' : 'Loans Disbursed:', '${FormatUtils.money(p.totalSocietyLoansDisbursed)} ETB', Colors.orangeAccent),
+],
+),
+),
+const SizedBox(height: 14),
+// የገቢና ወጪ መቆጣጠሪያ ማስያ (What-If Financial Calculator)
+Container(
+padding: const EdgeInsets.all(14),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: const Color(0xFFE5B822).withValues(alpha: 0.5)),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(
+isAm ? '3. የገቢና ወጪ መቆጣጠሪያ ማስያ (Budget Calculator)' : '3. Income & Expense Calculator',
+style: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fontSize: 14),
+),
+const SizedBox(height: 10),
+TextField(
+controller: simIncomeCtrl,
+keyboardType: const TextInputType.numberWithOptions(decimal: true),
+style: const TextStyle(color: Colors.white),
+onChanged: () => setState(() {}),
+decoration: InputDecoration(
+labelText: isAm ? 'ታሳቢ ተጨማሪ ገቢ (ETB)' : 'Projected Additional Income (ETB)',
+border: const OutlineInputBorder(),
+),
+),
+const SizedBox(height: 10),
+TextField(
+controller: simExpenseCtrl,
+keyboardType: const TextInputType.numberWithOptions(decimal: true),
+style: const TextStyle(color: Colors.white),
+onChanged: () => setState(() {}),
+decoration: InputDecoration(
+labelText: isAm ? 'ታሳቢ ተጨማሪ ወጪ (ETB)' : 'Projected Additional Expense (ETB)',
+border: const OutlineInputBorder(),
+),
+),
+const Divider(color: Colors.white24, height: 20),
+_ledgerRow(
+isAm ? 'የተጣራ ቀሪ ካፒታል (Projected Net):' : 'Projected Net Balance:',
+'${FormatUtils.money(projectedNet)} ETB',
+projectedNet >= 0 ? const Color(0xFF3FB950) : Colors.redAccent,
+),
+],
+),
+),
+],
+),
+);
+}
+Widget _ledgerRow(String label, String val, Color valColor) {
+return Padding(
+padding: const EdgeInsets.symmetric(vertical: 4),
+child: Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+Text(val, style: TextStyle(color: valColor, fontWeight: FontWeight.bold, fontSize: 13)),
+],
+),
+);
+}
+}
+
 
