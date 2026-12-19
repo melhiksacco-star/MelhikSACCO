@@ -28,12 +28,12 @@ class SaccoProvider extends ChangeNotifier {
 
   void _initDefaultDocs() {
     policyDocs = [
-      PolicyDocModel(key: 'bylaw', titleAm: 'የማኅበሩ መተዳደሪያ ደንብ (Bylaw)', titleEn: 'Society Bylaw'),
-      PolicyDocModel(key: 'saving', titleAm: 'የቁጠባ አሰራር መመሪያ', titleEn: 'Saving Policy'),
-      PolicyDocModel(key: 'loan', titleAm: 'የብድር አሰጣጥ እና አመላለስ መመሪያ', titleEn: 'Loan Policy'),
-      PolicyDocModel(key: 'dividend', titleAm: 'የትርፍ ክፍፍል (Dividend) መመሪያ', titleEn: 'Dividend Policy'),
-      PolicyDocModel(key: 'hr', titleAm: 'የሰው ኃይል እና አስተዳደር መመሪያ', titleEn: 'HR & Admin Policy'),
-      PolicyDocModel(key: 'finance', titleAm: 'የፋይናንስ እና ኦዲት መመሪያ', titleEn: 'Finance & Audit Policy'),
+      PolicyDocModel(key: 'bylaw', titleAm: 'የማኅበሩ መተዳደሪያ ደንብ (Society Bylaw)', titleEn: 'Society Bylaw'),
+      PolicyDocModel(key: 'saving', titleAm: 'የቁጠባ አሰራር መመሪያ (Saving Policy)', titleEn: 'Saving Policy'),
+      PolicyDocModel(key: 'loan', titleAm: 'የብድር አሰጣጥና አመላለስ መመሪያ (Loan Policy)', titleEn: 'Loan Policy'),
+      PolicyDocModel(key: 'dividend', titleAm: 'የትርፍ ክፍፍል መመሪያ (Dividend Policy)', titleEn: 'Dividend Policy'),
+      PolicyDocModel(key: 'hr', titleAm: 'የሰው ኃይል እና አስተዳደር መመሪያ (HR Policy)', titleEn: 'HR & Admin Policy'),
+      PolicyDocModel(key: 'finance', titleAm: 'የፋይናንስ እና ኦዲት መመሪያ (Finance Policy)', titleEn: 'Finance & Audit Policy'),
     ];
     excelDocs = [
       PolicyDocModel(key: 'xl_members', titleAm: 'የተመዘገቡ አባላት (Registered Members)', titleEn: 'Registered Members Excel'),
@@ -42,17 +42,18 @@ class SaccoProvider extends ChangeNotifier {
       PolicyDocModel(key: 'xl_loan_given', titleAm: 'የተሰጠ ብድር (Loan Given)', titleEn: 'Loan Given Excel'),
       PolicyDocModel(key: 'xl_loan_paid', titleAm: 'የተከፈለ ብድር (Loan Paid)', titleEn: 'Loan Paid Excel'),
       PolicyDocModel(key: 'xl_dividend', titleAm: 'ትርፍ ክፍፍል (Dividend)', titleEn: 'Dividend Excel'),
-      PolicyDocModel(key: 'xl_general', titleAm: 'አጠቃላይ Excel (General Excel)', titleEn: 'General Excel'),
+      PolicyDocModel(key: 'xl_general', titleAm: 'አጠቃላይ መግለጫ (General Statement Excel)', titleEn: 'General Statement Excel'),
     ];
   }
 
   MemberModel _defaultAdmin() => MemberModel(
-        id: 'MS-0001',
+        id: 'MLK/SAV/00001',
+        loanAccountId: 'MLK/LOAN/00001',
         firstNameAm: 'መላክ', fatherNameAm: 'አስተዳዳሪ', grandFatherNameAm: 'ዋና',
         firstNameEn: 'Melak', fatherNameEn: 'Admin', grandFatherNameEn: 'Main',
         dobEthiopian: '01/01/1982', dobGregorian: '11/09/1989', age: 36,
         genderAm: 'ወንድ', genderEn: 'Male', faydaFan: '0000 0000 0000 0000',
-        phone: '0911000000', cityAm: 'አዲስ አበባ', cityEn: 'Addis Ababa',
+        phone: '911000000', cityAm: 'አዲስ አበባ', cityEn: 'Addis Ababa',
         subCityAm: 'ለሚ ኩራ', subCityEn: 'Lemi Kura', woredaAm: '08', woredaEn: '08',
         occupation: 'የመንግስት ሰራተኛ | Government Employee', pin: '0000',
         isAdmin: true, isSuperAdmin: true, isApproved: true,
@@ -61,18 +62,19 @@ class SaccoProvider extends ChangeNotifier {
         benFirstNameEn: 'Beneficiary', benFatherNameEn: 'One', benGrandFatherNameEn: 'Two',
         benDobEthiopian: '01/01/1985', benDobGregorian: '11/09/1992', benAge: 33,
         benGenderAm: 'ሴት', benGenderEn: 'Female', benFaydaFan: '1111 1111 1111 1111',
-        benPhone: '0911111111', benCityAm: 'አዲስ አበባ', benCityEn: 'Addis Ababa',
+        benPhone: '911111111', benCityAm: 'አዲስ አበባ', benCityEn: 'Addis Ababa',
         benSubCityAm: 'ለሚ ኩራ', benSubCityEn: 'Lemi Kura', benWoredaAm: '08', benWoredaEn: '08',
         benRelationship: 'ባለቤት | Spouse',
       );
 
   MemberModel _defaultDemoMember() => MemberModel(
-        id: 'MS-0002',
+        id: 'MLK/SAV/00002',
+        loanAccountId: 'MLK/LOAN/00002',
         firstNameAm: 'አበበ', fatherNameAm: 'ከበደ', grandFatherNameAm: 'ተሰማ',
         firstNameEn: 'Abebe', fatherNameEn: 'Kebede', grandFatherNameEn: 'Tesema',
         dobEthiopian: '12/05/1986', dobGregorian: '20/01/1994', age: 32,
         genderAm: 'ወንድ', genderEn: 'Male', faydaFan: '2222 3333 4444 5555',
-        phone: '0911123456', cityAm: 'አዲስ አበባ', cityEn: 'Addis Ababa',
+        phone: '911123456', cityAm: 'አዲስ አበባ', cityEn: 'Addis Ababa',
         subCityAm: 'ቦሌ', subCityEn: 'Bole', woredaAm: '03', woredaEn: '03',
         occupation: 'የግል ድርጅት ሰራተኛ | Private Org Employee', pin: '1234',
         isAdmin: false, isSuperAdmin: false, isApproved: true,
@@ -81,19 +83,21 @@ class SaccoProvider extends ChangeNotifier {
         benFirstNameEn: 'Tigist', benFatherNameEn: 'Abebe', benGrandFatherNameEn: 'Kebede',
         benDobEthiopian: '05/08/1990', benDobGregorian: '13/04/1998', benAge: 28,
         benGenderAm: 'ሴት', benGenderEn: 'Female', benFaydaFan: '6666 7777 8888 9999',
-        benPhone: '0933000000', benCityAm: 'አዲስ አበባ', benCityEn: 'Addis Ababa',
+        benPhone: '933000000', benCityAm: 'አዲስ አበባ', benCityEn: 'Addis Ababa',
         benSubCityAm: 'ቦሌ', benSubCityEn: 'Bole', benWoredaAm: '03', benWoredaEn: '03',
         benRelationship: 'ባለቤት | Spouse',
       );
 
   double get totalSocietySavings => members.where((m) => m.isApproved).fold(0.0, (sum, m) => sum + m.savings);
   double get totalSocietyShares => members.where((m) => m.isApproved).fold(0.0, (sum, m) => sum + m.shareValue);
+  double get totalLoanInterestIncome => loanRequests.where((l) => l.isApproved).fold(0.0, (sum, l) => sum + l.totalInterest);
+  double get totalSocietyLoansDisbursed => loanRequests.where((l) => l.isApproved).fold(0.0, (sum, l) => sum + l.amount);
+  double get totalSocietyIncome => totalSocietySavings + totalSocietyShares + totalLoanInterestIncome;
   double get totalSocietyExpenses => expenses.fold(0.0, (sum, e) => sum + e.amount);
-  double get totalSocietyCapital => (totalSocietySavings + totalSocietyShares) - totalSocietyExpenses;
+  double get totalSocietyCapital => totalSocietyIncome - totalSocietyExpenses;
 
-  String get bylawPdfName => policyDocs.firstWhere((d) => d.key == 'bylaw').fileName ?? '';
-  String get policy1PdfName => policyDocs.firstWhere((d) => d.key == 'saving').fileName ?? '';
-  String get policy2PdfName => policyDocs.firstWhere((d) => d.key == 'loan').fileName ?? '';
+  String nextSavingId() => 'MLK/SAV/${(members.length + 1).toString().padLeft(5, '0')}';
+  String nextLoanId() => 'MLK/LOAN/${(members.length + 1).toString().padLeft(5, '0')}';
 
   Future<void> loadData() async {
     final prefs = await SharedPreferences.getInstance();
@@ -106,7 +110,7 @@ class SaccoProvider extends ChangeNotifier {
     } catch (_) {
       members = [];
     }
-    members.removeWhere((m) => m.id == 'MS-0001' || m.id == 'MS-0002');
+    members.removeWhere((m) => m.id == 'MLK/SAV/00001' || m.id == 'MLK/SAV/00002' || m.id == 'MS-0001' || m.id == 'MS-0002');
     members.insert(0, _defaultAdmin());
     members.insert(1, _defaultDemoMember());
     await saveData();
@@ -156,37 +160,43 @@ class SaccoProvider extends ChangeNotifier {
   }
 
   String? login(String idOrPhone, String pin) {
-    if (!members.any((m) => m.id == 'MS-0001')) members.insert(0, _defaultAdmin());
-    if (!members.any((m) => m.id == 'MS-0002')) members.insert(1, _defaultDemoMember());
+    if (!members.any((m) => m.id == 'MLK/SAV/00001')) members.insert(0, _defaultAdmin());
+    if (!members.any((m) => m.id == 'MLK/SAV/00002')) members.insert(1, _defaultDemoMember());
     final inputRaw = idOrPhone.trim().toLowerCase();
     final input9 = _last9Digits(idOrPhone);
     final inputPin = pin.trim();
     for (final m in members) {
-      final matchId = m.id.trim().toLowerCase() == inputRaw;
+      final matchId = m.id.trim().toLowerCase() == inputRaw || m.loanAccountId.trim().toLowerCase() == inputRaw;
       final matchPhone = input9.length == 9 && _last9Digits(m.phone) == input9;
       if ((matchId || matchPhone) && m.pin.trim() == inputPin) {
         if (!m.isApproved) {
-          return isAmharic ? 'አባልነትዎ ገና በአስተዳዳሪ አልጸደቀም።' : 'Your membership is pending admin approval.';
-        }
-        currentUser = m;
-        notifyListeners();
-        return null;
-      }
-    }
-    return isAmharic ? 'የተሳሳተ ስልክ ቁጥር ወይም PIN አስገብተዋል።' : 'Invalid Phone Number or PIN.';
-  }
-
-  void logout() {
-    currentUser = null;
-    notifyListeners();
-  }
-
-  Future<void> registerMember(MemberModel newMember) async {
-    members.add(newMember);
-    await saveData();
-  }
-
-  Future<void> approveMember(String memberId) async {
+return isAmharic ? 'አባልነትዎ ገና በአስተዳዳሪ አልጸደቀም።' : 'Your membership is pending admin approval.';
+}
+currentUser = m;
+notifyListeners();
+return null;
+}
+}
+return isAmharic ? 'የተሳሳተ ስልክ ቁጥር ወይም PIN አስገብተዋል።' : 'Invalid Phone Number or PIN.';
+}
+Future changePin(String oldPin, String newPin) async {
+final user = currentUser;
+if (user == null || user.pin != oldPin.trim() || newPin.trim().length != 4) return false;
+user.pin = newPin.trim();
+final idx = members.indexWhere((m) => m.id == user.id);
+if (idx != -1) members[idx].pin = newPin.trim();
+await saveData();
+return true;
+}
+void logout() {
+currentUser = null;
+notifyListeners();
+}
+Future registerMember(MemberModel newMember) async {
+members.add(newMember);
+await saveData();
+}
+Future approveMember(String memberId) async {
 final idx = members.indexWhere((m) => m.id == memberId);
 if (idx != -1) {
 members[idx].isApproved = true;
@@ -205,9 +215,13 @@ req.isApproved = true;
 final mIdx = members.indexWhere((m) => m.id == req.memberId);
 if (mIdx != -1) {
 final effectiveAmount = req.netAmount;
-if (req.type.contains('ቁጠባ') || req.type.contains('Saving')) members[mIdx].savings += effectiveAmount;
-else if (req.type.contains('እጣ') || req.type.contains('Share')) members[mIdx].sharesCount += (effectiveAmount ~/ 1000);
-else if (req.type.contains('ብድር') || req.type.contains('Loan')) members[mIdx].loanPaid += effectiveAmount;
+if (req.type.contains('ቁጠባ') || req.type.contains('Saving')) {
+members[mIdx].savings += effectiveAmount;
+} else if (req.type.contains('እጣ') || req.type.contains('Share')) {
+members[mIdx].sharesCount += (effectiveAmount ~/ 1000);
+} else if (req.type.contains('ብድር') || req.type.contains('Loan')) {
+members[mIdx].loanPaid += effectiveAmount;
+}
 }
 await saveData();
 }
@@ -225,23 +239,34 @@ final totalReturn = principal + totalInterest;
 return {'monthlyPayment': totalReturn / months, 'totalInterest': totalInterest, 'totalReturn': totalReturn};
 }
 Future submitLoanRequest({
-required String loanType, required double amount, required int months, required String purpose, required String guarantorId,
+required String loanType,
+required double interestRate,
+required double amount,
+required int months,
+required String purpose,
+required String guarantorId,
 }) async {
 final user = currentUser;
 if (user == null) return;
-final calc = calculateLoan(amount, months);
+final calc = calculateLoan(amount, months, interestRate);
 final isSocietyGuarantor = members.any((m) => m.id.toUpperCase() == guarantorId.toUpperCase());
 loanRequests.add(LoanRequestModel(
 id: 'LN-${DateTime.now().millisecondsSinceEpoch}',
 memberId: user.id,
+loanAccountId: user.loanAccountId,
 memberName: user.fullNameAm.isNotEmpty ? user.fullNameAm : user.fullNameEn,
-loanType: loanType, amount: amount, months: months,
+loanType: loanType,
+interestRate: interestRate,
+amount: amount,
+months: months,
 monthlyPayment: calc['monthlyPayment'] ?? 0.0,
 totalInterest: calc['totalInterest'] ?? 0.0,
 totalReturn: calc['totalReturn'] ?? amount,
-purpose: purpose, guarantorId: guarantorId,
+purpose: purpose,
+guarantorId: guarantorId,
 guarantorStatus: isSocietyGuarantor ? 'pending' : 'approved',
-date: DateTime.now().toString().split(' ')[0], isApproved: false,
+date: DateTime.now().toString().split(' ')[0],
+isApproved: false,
 ));
 await saveData();
 }
@@ -281,23 +306,26 @@ excelDocs[idx].fileName = name;
 try {
 final content = await File(path).readAsString();
 final lines = content.split(RegExp(r'\r?\n')).where((l) => l.trim().isNotEmpty).toList();
-final List<List> tableRows = [];
+final tableRows = <List>[];
 if (lines.isNotEmpty) {
-final List headers = lines.first.split(',').map((h) => h.trim().replaceAll('"', '')).toList();
+final headers = lines.first.split(',').map((h) => h.trim().replaceAll('"', '')).toList();
 tableRows.add(headers);
 for (int i = 1; i < lines.length; i++) {
-final List cols = lines[i].split(',').map((c) => c.trim().replaceAll('"', '')).toList();
+final cols = lines[i].split(',').map((c) => c.trim().replaceAll('"', '')).toList();
 if (cols.isEmpty) continue;
 tableRows.add(cols);
 final memberId = cols[0].toUpperCase();
-if (memberId.startsWith('MS-')) {
-final rowMap = <String, String>{'category': excelDocs[idx].titleAm, 'date': DateTime.now().toString().split(' ')[0]};
+if (memberId.startsWith('MLK/')) {
+final rowMap = <String, String>{
+'category': excelDocs[idx].titleAm,
+'date': DateTime.now().toString().split(' ')[0],
+};
 for (int c = 0; c < headers.length && c < cols.length; c++) {
 rowMap[headers[c]] = cols[c];
 }
-memberExcelActivities.putIfAbsent(memberId, () => []);
+memberExcelActivities.putIfAbsent(memberId, () => <Map<String, String>>[]);
 memberExcelActivities[memberId]!.add(rowMap);
-final mIdx = members.indexWhere((m) => m.id.toUpperCase() == memberId);
+final mIdx = members.indexWhere((m) => m.id.toUpperCase() == memberId || m.loanAccountId.toUpperCase() == memberId);
 if (mIdx != -1 && cols.length > 1) {
 final val = double.tryParse(cols.last) ?? 0.0;
 if (key == 'xl_savings' && val > 0) members[mIdx].savings = val;
@@ -309,7 +337,7 @@ if (key == 'xl_dividend' && val > 0) members[mIdx].dividend = val;
 }
 }
 }
-uploadedExcelTables[key] = tableRows.map((r) => List<String>.from(r)).toList();
+uploadedExcelTables[key] = tableRows;
 } catch (_) {}
 await saveData();
 }
