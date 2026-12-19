@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 class AppTheme {
   static const Color bgDark = Color(0xFF0D1117);
   static const Color cardDark = Color(0xFF161B22);
+  static const Color cardNavy = Color(0xFF161B22);
   static const Color gold = Color(0xFFE5B822);
   static const Color emerald = Color(0xFF0F6B4B);
+  static const Color textMuted = Colors.white70;
 
   static ThemeData get lightTheme => darkTheme;
 
