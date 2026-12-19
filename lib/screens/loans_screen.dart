@@ -281,11 +281,11 @@ isAm ? 'የሚፈቀድልዎ ከፍተኛ ብድር (${multiplier.toInt()}x):' 
 ),
 ],
 const SizedBox(height: 12),
-TextField(
-controller: amountCtrl,
-keyboardType: const TextInputType.numberWithOptions(decimal: true),
-style: const TextStyle(color: Colors.white),
-onChanged: () => setState(() {}),
+                  TextField(
+                    controller: _amountCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    style: const TextStyle(color: Colors.white),
+                    onChanged: (String _) => setState(() {}),
 decoration: InputDecoration(
 labelText: isAm ? 'የብድር መጠን (ETB)' : 'Loan Amount (ETB)',
 hintText: activeProduct != null ? '${isAm ? "ከፍተኛ" : "Max"}: ${FormatUtils.money(maxAllowed)}' : '0.00',
