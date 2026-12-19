@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/sacco_models.dart';
 import '../services/sacco_provider.dart';
+import '../utils/format_utils.dart';
 import '../widgets/member_header_banner.dart';
 
 class LoansScreen extends StatefulWidget {
@@ -15,10 +16,53 @@ class _LoansScreenState extends State<LoansScreen> {
   final _purposeCtrl = TextEditingController();
   final _extGuarantorCtrl = TextEditingController();
 
-  String _loanType = 'መደበኛ ብድር | Regular Loan';
+  String? _selectedLoanKey;
   int _months = 12;
   bool _isSocietyGuarantor = true;
   String? _selectedGuarantorId;
+
+  static const List<Map<String, dynamic>> _loanProducts = [
+    {
+      'key': 'regular',
+      'labelAm': 'መደበኛ ብድር (Regular Loan) - 12.0% ወለድ | እስከ 3x',
+      'labelEn': 'Regular Loan - 12.0% Interest | Up to 3x',
+      'name': 'መደበኛ ብድር | Regular Loan',
+      'rate': 12.0,
+      'multiplier': 3.0,
+    },
+    {
+      'key': 'emergency',
+      'labelAm': 'አስቸኳይ ብድር (Emergency Loan) - 12.5% ወለድ | እስከ 3x',
+      'labelEn': 'Emergency Loan - 12.5% Interest | Up to 3x',
+      'name': 'አስቸኳይ ብድር | Emergency Loan',
+      'rate': 12.5,
+      'multiplier': 3.0,
+    },
+    {
+      'key': 'business',
+      'labelAm': 'የንግድ ማስፋፊያ ብድር (Business Expansion) - 13.0% ወለድ | እስከ 2x',
+      'labelEn': 'Business Expansion Loan - 13.0% Interest | Up to 2x',
+      'name': 'የንግድ ማስፋፊያ ብድር | Business Expansion',
+      'rate': 13.0,
+      'multiplier': 2.0,
+    },
+    {
+      'key': 'vehicle',
+      'labelAm': 'የመኪና መግዣ ብድር (Vehicle Loan) - 13.5% ወለድ | እስከ 2x',
+      'labelEn': 'Vehicle Loan - 13.5% Interest | Up to 2x',
+      'name': 'የመኪና መግዣ ብድር | Vehicle Loan',
+      'rate': 13.5,
+      'multiplier': 2.0,
+    },
+    {
+      'key': 'housing',
+      'labelAm': 'የቤት መግዣ/መስሪያ ብድር (Housing Loan) - 14.0% ወለድ | እስከ 2x',
+      'labelEn': 'Housing Loan - 14.0% Interest | Up to 2x',
+      'name': 'የቤት መግዣ/መስሪያ ብድር | Housing Loan',
+      'rate': 14.0,
+      'multiplier': 2.0,
+    },
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +77,20 @@ class _LoansScreenState extends State<LoansScreen> {
       );
     }
 
-    final maxAllowed = user.loanCapacity3x;
-    final enteredAmount = double.tryParse(_amountCtrl.text.trim()) ?? 0.0;
-    final exceedsLimit = enteredAmount > maxAllowed;
-    final calc = provider.calculateLoan(enteredAmount > 0 ? enteredAmount : 0.0, _months);
+    Map<String, dynamic>? activeProduct;
+    if (_selectedLoanKey != null) {
+      activeProduct = _loanProducts.firstWhere((p) => p['key'] == _selectedLoanKey);
+    }
+
+    final double rate = activeProduct != null ? (activeProduct['rate'] as double) : 12.0;
+    final double multiplier = activeProduct != null ? (activeProduct['multiplier'] as double) : 3.0;
+    final double maxAllowed = user.savings * multiplier;
+
+    final rawInput = _amountCtrl.text.replaceAll(',', '').trim();
+    final double enteredAmount = double.tryParse(rawInput) ?? 0.0;
+    final bool exceedsLimit = activeProduct != null && enteredAmount > maxAllowed;
+
+    final calc = provider.calculateLoan(enteredAmount > 0 ? enteredAmount : 0.0, _months, rate);
 
     final eligibleGuarantors = provider.members
         .where((m) => m.isApproved && m.id != user.id)
@@ -71,153 +125,176 @@ class _LoansScreenState extends State<LoansScreen> {
           TextButton.icon(
             onPressed: provider.toggleLanguage,
             icon: const Icon(Icons.language, color: Color(0xFFE5B822), size: 18),
-            label: Text(isAm ? 'English' : 'አማርኛ', style: const TextStyle(color: Colors.white, fontSize: 12)),
+            label: Text(isAm ? 'EN' : 'አማ', style: const TextStyle(color: Colors.white, fontSize: 12)),
           ),
         ],
       ),
-      body: ListView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(12),
-        children: [
-          MemberHeaderBanner(member: user),
-          const SizedBox(height: 14),
-
-          if (incomingGuarantorRequests.isNotEmpty) ...[
-            Text(
-              isAm ? 'ለእርስዎ የቀረቡ የዋስትና ጥያቄዎች' : 'Incoming Guarantor Requests',
-              style: const TextStyle(color: Color(0xFFE5B822), fontSize: 14.5, fontWeight: FontWeight.bold),
-            ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MemberHeaderBanner(member: user),
             const SizedBox(height: 8),
-            ...incomingGuarantorRequests.map((req) {
-              final isPending = req.guarantorStatus == 'pending';
-              final isApproved = req.guarantorStatus == 'approved';
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF161B22),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isPending ? const Color(0xFFE5B822) : (isApproved ? const Color(0xFF0F6B4B) : Colors.redAccent),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isAm
-                          ? 'አባል ${req.memberName} (${req.memberId}) ለ${req.amount.toStringAsFixed(2)} ብር ብድር ዋስ እንዲሆኗቸው ጠይቀዋል'
-                          : 'Member ${req.memberName} (${req.memberId}) requested you as guarantor for ${req.amount.toStringAsFixed(2)} ETB',
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${isAm ? "የብድር ጊዜ" : "Duration"}: ${req.months} ${isAm ? "ወራት" : "Months"} | ${isAm ? "ቀን" : "Date"}: ${req.date}',
-                      style: const TextStyle(color: Colors.white60, fontSize: 11.5),
-                    ),
-                    const SizedBox(height: 8),
-                    if (isPending)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent, side: const BorderSide(color: Colors.redAccent)),
-                            onPressed: () => provider.respondToGuarantorRequest(req.id, false),
-                            icon: const Icon(Icons.close, size: 16),
-                            label: Text(isAm ? 'ሽር (Reject)' : 'Reject'),
-                          ),
-                          const SizedBox(width: 8),
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
-                            onPressed: () => provider.respondToGuarantorRequest(req.id, true),
-                            icon: const Icon(Icons.check, size: 16),
-                            label: Text(isAm ? 'ዋስትናውን አጽድቅ' : 'Approve'),
-                          ),
-                        ],
-                      )
-                    else
-                      Text(
-                        isApproved
-                            ? (isAm ? 'ሁኔታ: ዋስትናውን አጽድቀዋል ✓' : 'Status: Approved ✓')
-                            : (isAm ? 'ሁኔታ: ዋስትናውን ሽረዋል ✕' : 'Status: Rejected ✕'),
-                        style: TextStyle(
-                          color: isApproved ? const Color(0xFF3FB950) : Colors.redAccent,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            }),
-            const SizedBox(height: 12),
-          ],
-
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF161B22),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.grey.shade800),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF161B22),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.grey.shade800),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('${isAm ? "የብድር መለያ" : "Loan ID"}: ${user.loanAccountId}',
+                      style: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fontSize: 12)),
+                  Text('${isAm ? "ቁጠባ" : "Savings"}: ${FormatUtils.money(user.savings)} ETB',
+                      style: const TextStyle(color: Color(0xFF3FB950), fontWeight: FontWeight.bold, fontSize: 12)),
+                ],
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isAm ? 'አዲስ የብድር ጥያቄ' : 'New Loan Request',
-                  style: const TextStyle(color: Color(0xFFE5B822), fontSize: 15, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.all(10),
+            const SizedBox(height: 12),
+
+            if (incomingGuarantorRequests.isNotEmpty) ...[
+              Text(
+                isAm ? 'ለእርስዎ የቀረቡ የዋስትና ጥያቄዎች' : 'Incoming Guarantor Requests',
+                style: const TextStyle(color: Color(0xFFE5B822), fontSize: 14, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              ...incomingGuarantorRequests.map((req) {
+                final isPending = req.guarantorStatus == 'pending';
+                final isApproved = req.guarantorStatus == 'approved';
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0D1117),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF0F6B4B)),
+                    color: const Color(0xFF161B22),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isPending ? const Color(0xFFE5B822) : (isApproved ? const Color(0xFF0F6B4B) : Colors.redAccent),
+                    ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isAm ? 'ከፍተኛ የብድር አቅምዎ (3x ቁጠባ):' : 'Max Loan Capacity (3x Savings):',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        isAm
+                            ? 'አባል ${req.memberName} (${req.memberId}) ለ${FormatUtils.money(req.amount)} ብር (${req.loanType}) ዋስ እንዲሆኗቸው ጠይቀዋል'
+                            : 'Member ${req.memberName} (${req.memberId}) requested guarantee for ${FormatUtils.money(req.amount)} ETB',
+                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
                       ),
+                      const SizedBox(height: 4),
                       Text(
-                        '${maxAllowed.toStringAsFixed(2)} ${isAm ? "ብር" : "ETB"}',
-                        style: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fontSize: 13),
+                        '${isAm ? "ጊዜ" : "Period"}: ${req.months} ${isAm ? "ወራት" : "Mo"} | ${isAm ? "ወለድ" : "Rate"}: ${req.interestRate}% | ${req.date}',
+                        style: const TextStyle(color: Colors.white60, fontSize: 11.5),
                       ),
+                      const SizedBox(height: 8),
+                      if (isPending)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent, side: const BorderSide(color: Colors.redAccent)),
+                              onPressed: () => provider.respondToGuarantorRequest(req.id, false),
+                              icon: const Icon(Icons.close, size: 16),
+                              label: Text(isAm ? 'ሽር (Reject)' : 'Reject'),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
+                              onPressed: () => provider.respondToGuarantorRequest(req.id, true),
+                              icon: const Icon(Icons.check, size: 16),
+                              label: Text(isAm ? 'ዋስትናውን አጽድቅ' : 'Approve'),
+                            ),
+                          ],
+                        )
+                      else
+                        Text(
+                          isApproved
+                              ? (isAm ? 'ሁኔታ: ዋስትናውን አጽድቀዋል ✓' : 'Status: Approved ✓')
+                              : (isAm ? 'ሁኔታ: ዋስትናውን ሽረዋል ✕' : 'Status: Rejected ✕'),
+                          style: TextStyle(
+                            color: isApproved ? const Color(0xFF3FB950) : Colors.redAccent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  dropdownColor: const Color(0xFF161B22),
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
-                  value: _loanType,
-                  items: const [
-                    DropdownMenuItem(value: 'መደበኛ ብድር | Regular Loan', child: Text('መደበኛ ብድር | Regular Loan')),
-                    DropdownMenuItem(value: 'አስቸኳይ ብድር | Emergency Loan', child: Text('አስቸኳይ ብድር | Emergency Loan')),
-                    DropdownMenuItem(value: 'የንግድ ብድር | Business Loan', child: Text('የንግድ ብድር | Business Loan')),
-                  ],
-                  onChanged: (v) => setState(() => _loanType = v!),
-                  decoration: InputDecoration(
-                    labelText: isAm ? 'የብድር አይነት' : 'Loan Type',
-                    labelStyle: const TextStyle(color: Color(0xFFE5B822)),
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _amountCtrl,
-                  keyboardType: TextInputType.number,
-                  style: const TextStyle(color: Colors.white),
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: isAm ? 'የብድር መጠን (ብር)' : 'Loan Amount (ETB)',
-                    labelStyle: const TextStyle(color: Color(0xFFE5B822)),
-                    errorText: exceedsLimit
-                        ? (isAm
-                            ? 'ካለዎት ቁጠባ 3 እጥፍ (${maxAllowed.toStringAsFixed(2)} ብር) በላይ ማስገባት አይችሉም!'
-: 'Cannot exceed 3x your savings (${maxAllowed.toStringAsFixed(2)} ETB)!')
+                );
+              }),
+              const SizedBox(height: 12),
+            ],
+
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF161B22),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.grey.shade800),
+              ),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(
+isAm ? 'አዲስ የብድር ጥያቄ' : 'New Loan Request',
+style: const TextStyle(color: Color(0xFFE5B822), fontSize: 15, fontWeight: FontWeight.bold),
+),
+const SizedBox(height: 12),
+DropdownButtonFormField(
+isExpanded: true,
+dropdownColor: const Color(0xFF161B22),
+style: const TextStyle(color: Colors.white, fontSize: 12.5),
+value: _selectedLoanKey,
+hint: Text(isAm ? 'ምረጡ... (የብድር አይነት)' : 'Select... (Loan Type)', style: const TextStyle(color: Colors.white70)),
+items: _loanProducts
+.map((p) => DropdownMenuItem(
+value: p['key'] as String,
+child: Text(isAm ? p['labelAm'] as String : p['labelEn'] as String, overflow: TextOverflow.ellipsis),
+))
+.toList(),
+onChanged: (v) => setState(() => _selectedLoanKey = v),
+decoration: InputDecoration(
+labelText: isAm ? 'የብድር አይነት' : 'Loan Type',
+labelStyle: const TextStyle(color: Color(0xFFE5B822)),
+border: const OutlineInputBorder(),
+),
+),
+if (activeProduct != null) ...[
+const SizedBox(height: 10),
+Container(
+padding: const EdgeInsets.all(10),
+decoration: BoxDecoration(
+color: const Color(0xFF0D1117),
+borderRadius: BorderRadius.circular(8),
+border: Border.all(color: const Color(0xFF0F6B4B)),
+),
+child: Column(
+children: [
+_calcRow(isAm ? 'ዓመታዊ የወለድ መጠን:' : 'Annual Interest Rate:', '${rate.toStringAsFixed(1)}%'),
+_calcRow(
+isAm ? 'የሚፈቀድልዎ ከፍተኛ ብድር (${multiplier.toInt()}x):' : 'Max Allowed Loan (${multiplier.toInt()}x):',
+'${FormatUtils.money(maxAllowed)} ETB',
+),
+],
+),
+),
+],
+const SizedBox(height: 12),
+TextField(
+controller: amountCtrl,
+keyboardType: const TextInputType.numberWithOptions(decimal: true),
+style: const TextStyle(color: Colors.white),
+onChanged: () => setState(() {}),
+decoration: InputDecoration(
+labelText: isAm ? 'የብድር መጠን (ETB)' : 'Loan Amount (ETB)',
+hintText: activeProduct != null ? '${isAm ? "ከፍተኛ" : "Max"}: ${FormatUtils.money(maxAllowed)}' : '0.00',
+hintStyle: const TextStyle(color: Colors.white38, fontSize: 12),
+labelStyle: const TextStyle(color: Color(0xFFE5B822)),
+errorText: exceedsLimit
+? (isAm
+? 'ከሚፈቀድልዎ (${FormatUtils.money(maxAllowed)} ብር / ${multiplier.toInt()}x) በላይ ማስገባት አይችሉም!'
+: 'Cannot exceed your ${multiplier.toInt()}x limit (${FormatUtils.money(maxAllowed)} ETB)!')
 : null,
 border: const OutlineInputBorder(),
 ),
@@ -227,7 +304,7 @@ DropdownButtonFormField(
 dropdownColor: const Color(0xFF161B22),
 style: const TextStyle(color: Colors.white, fontSize: 13),
 value: _months,
-items: [6, 12, 18, 24, 36]
+items: [6, 12, 18, 24, 36, 48, 60]
 .map((m) => DropdownMenuItem(value: m, child: Text('$m ${isAm ? "ወራት" : "Months"}')))
 .toList(),
 onChanged: (v) => setState(() => _months = v!),
@@ -237,16 +314,16 @@ labelStyle: const TextStyle(color: Color(0xFFE5B822)),
 border: const OutlineInputBorder(),
 ),
 ),
-if (enteredAmount > 0 && !exceedsLimit) ...[
+if (activeProduct != null && enteredAmount > 0 && !exceedsLimit) ...[
 const SizedBox(height: 10),
 Container(
 padding: const EdgeInsets.all(10),
 decoration: BoxDecoration(color: const Color(0xFF0D1117), borderRadius: BorderRadius.circular(8)),
 child: Column(
 children: [
-_calcRow(isAm ? 'ወርሃዊ ክፍያ:' : 'Monthly Payment:', '${calc['monthlyPayment']!.toStringAsFixed(2)} ETB'),
-_calcRow(isAm ? 'ጠቅላላ ወለድ (12%):' : 'Total Interest:', '${calc['totalInterest']!.toStringAsFixed(2)} ETB'),
-_calcRow(isAm ? 'ጠቅላላ ተመላሽ:' : 'Total Return:', '${calc['totalReturn']!.toStringAsFixed(2)} ETB'),
+_calcRow(isAm ? 'ወርሃዊ ክፍያ:' : 'Monthly Payment:', '${FormatUtils.money(calc['monthlyPayment']!)} ETB'),
+_calcRow(isAm ? 'ጠቅላላ ወለድ ($rate%):' : 'Total Interest ($rate%):', '${FormatUtils.money(calc['totalInterest']!)} ETB'),
+_calcRow(isAm ? 'ጠቅላላ ተመላሽ:' : 'Total Return:', '${FormatUtils.money(calc['totalReturn']!)} ETB'),
 ],
 ),
 ),
@@ -296,14 +373,15 @@ _selectedGuarantorId = null;
 const SizedBox(height: 10),
 if (_isSocietyGuarantor) ...[
 DropdownButtonFormField(
+isExpanded: true,
 dropdownColor: const Color(0xFF161B22),
-style: const TextStyle(color: Colors.white, fontSize: 13),
+style: const TextStyle(color: Colors.white, fontSize: 12.5),
 value: _selectedGuarantorId,
-hint: Text(isAm ? 'ዋስ የሚሆን አባል በመለያ ይምረጡ...' : 'Select Guarantor by ID...', style: const TextStyle(color: Colors.white60)),
+hint: Text(isAm ? 'ምረጡ... (የዋስ መለያ ቁጥር)' : 'Select... (Guarantor ID)', style: const TextStyle(color: Colors.white60)),
 items: eligibleGuarantors
 .map((m) => DropdownMenuItem(
 value: m.id,
-child: Text('${m.id} - ${m.fullNameAm.isNotEmpty ? m.fullNameAm : m.fullNameEn}'),
+child: Text('${m.id} - ${m.fullNameAm.isNotEmpty ? m.fullNameAm : m.fullNameEn}', overflow: TextOverflow.ellipsis),
 ))
 .toList(),
 onChanged: (v) => setState(() => _selectedGuarantorId = v),
@@ -333,12 +411,12 @@ style: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fo
 const Divider(color: Colors.white24),
 _calcRow(isAm ? 'መለያ (ID):' : 'ID:', selectedGuarantor.id),
 _calcRow(isAm ? 'ሙሉ ስም:' : 'Full Name:', '${selectedGuarantor.fullNameAm} (${selectedGuarantor.fullNameEn})'),
-_calcRow(isAm ? 'ስልክ ቁጥር:' : 'Phone:', selectedGuarantor.phone),
+_calcRow(isAm ? 'ስልክ ቁጥር:' : 'Phone:', '+251 ${selectedGuarantor.phone}'),
 _calcRow(isAm ? 'ጾታ / ዕድሜ:' : 'Sex / Age:', '${selectedGuarantor.genderAm} / ${selectedGuarantor.age}'),
 _calcRow(isAm ? 'አድራሻ:' : 'Address:', selectedGuarantor.fullAddressAm),
 _calcRow(isAm ? 'የሥራ ዘርፍ:' : 'Occupation:', selectedGuarantor.occupation),
-_calcRow(isAm ? 'ጠቅላላ ቁጠባ:' : 'Total Savings:', '${selectedGuarantor.savings.toStringAsFixed(2)} ETB'),
-_calcRow(isAm ? 'የዋስትና አቅም (3x):' : 'Guarantee Capacity:', '${selectedGuarantor.loanCapacity3x.toStringAsFixed(2)} ETB'),
+_calcRow(isAm ? 'ጠቅላላ ቁጠባ:' : 'Total Savings:', '${FormatUtils.money(selectedGuarantor.savings)} ETB'),
+_calcRow(isAm ? 'የዋስትና አቅም (3x):' : 'Guarantee Limit:', '${FormatUtils.money(selectedGuarantor.loanCapacity3x)} ETB'),
 ],
 ),
 ),
@@ -364,12 +442,18 @@ foregroundColor: const Color(0xFFE5B822),
 side: const BorderSide(color: Color(0xFFE5B822), width: 1.2),
 ),
 onPressed: () {
+if (activeProduct == null) {
+ScaffoldMessenger.of(context).showSnackBar(
+SnackBar(content: Text(isAm ? 'እባክዎ መጀመሪያ የብድር አይነት ይምረጡ!' : 'Please select a loan type first!'), backgroundColor: Colors.redAccent),
+);
+return;
+}
 if (enteredAmount <= 0 || exceedsLimit) {
 ScaffoldMessenger.of(context).showSnackBar(
 SnackBar(
 content: Text(isAm
-? 'እባክዎ ትክክለኛ የብድር መጠን (ከ3x ቁጠባ ያልበለጠ) ያስገቡ!'
-: 'Please enter a valid amount not exceeding 3x your savings!'),
+? 'እባክዎ ከ${FormatUtils.money(maxAllowed)} ብር (${multiplier.toInt()}x) ያልበለጠ ትክክለኛ መጠን ያስገቡ!'
+: 'Please enter a valid amount not exceeding ${FormatUtils.money(maxAllowed)} ETB!'),
 backgroundColor: Colors.redAccent,
 ),
 );
@@ -378,15 +462,13 @@ return;
 final gId = _isSocietyGuarantor ? (_selectedGuarantorId ?? '') : _extGuarantorCtrl.text.trim();
 if (gId.isEmpty) {
 ScaffoldMessenger.of(context).showSnackBar(
-SnackBar(
-content: Text(isAm ? 'እባክዎ ዋስ ይምረጡ!' : 'Please select a guarantor!'),
-backgroundColor: Colors.redAccent,
-),
+SnackBar(content: Text(isAm ? 'እባክዎ ዋስ ይምረጡ!' : 'Please select a guarantor!'), backgroundColor: Colors.redAccent),
 );
 return;
 }
 provider.submitLoanRequest(
-loanType: _loanType,
+loanType: activeProduct['name'] as String,
+interestRate: rate,
 amount: enteredAmount,
 months: _months,
 purpose: _purposeCtrl.text.trim().isEmpty ? 'General' : _purposeCtrl.text.trim(),
@@ -437,13 +519,16 @@ return Card(
 color: const Color(0xFF161B22),
 margin: const EdgeInsets.only(bottom: 8),
 child: ListTile(
-title: Text('${l.loanType} - ${l.amount.toStringAsFixed(2)} ETB', style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
-subtitle: Text('${isAm ? "ዋስ" : "Guarantor"}: ${l.guarantorId} | ${l.months} ${isAm ? "ወራት" : "Mo"}\n$statusText', style: TextStyle(color: statusColor, fontSize: 12)),
+title: Text('${l.loanType} - ${FormatUtils.money(l.amount)} ETB (${l.interestRate}%)',
+style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+subtitle: Text('${isAm ? "ዋስ" : "Guarantor"}: ${l.guarantorId} | ${l.months} ${isAm ? "ወራት" : "Mo"}\n$statusText',
+style: TextStyle(color: statusColor, fontSize: 12)),
 isThreeLine: true,
 ),
 );
 }),
 ],
+),
 ),
 );
 }
