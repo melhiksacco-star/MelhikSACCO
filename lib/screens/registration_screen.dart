@@ -67,6 +67,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     'አጎት | Uncle', 'አክስት | Aunt', 'የወንድም/የእህት ልጅ | Nephew/Niece',
   ];
 
+  String _to9Digits(String raw) {
+    final d = raw.replaceAll(RegExp(r'\D'), '');
+    if (d.length >= 9) return d.substring(d.length - 9);
+    return d;
+  }
+
   void _showAlert(String msg) {
     if (!mounted) return;
     showDialog(
@@ -200,9 +206,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       final byteData = await croppedImg.toByteData(format: ui.ImageByteFormat.png);
       if (byteData != null) {
         final dir = await getApplicationDocumentsDirectory();
-        final outPath = '${dir.path}/fayda_auto_${DateTime.now().millisecondsSinceEpoch}.png';
-        await File(outPath).writeAsBytes(byteData.buffer.asUint8List());
-        return outPath;
+final outPath = '${dir.path}/fayda_auto_${DateTime.now().millisecondsSinceEpoch}.png';
+await File(outPath).writeAsBytes(byteData.buffer.asUint8List());
+return outPath;
 }
 } catch (_) {}
 return imagePath;
@@ -346,8 +352,8 @@ return true;
 }
 bool _parseBackFayda(List lines, String text, bool isMember) {
 final cleanedNoSpace = text.replaceAll(RegExp(r'[\s-]'), '');
-final phoneMatch = RegExp(r'(09\d{8}|+2519\d{8}|07\d{8}|+2517\d{8})').firstMatch(cleanedNoSpace);
-final phone = phoneMatch?.group(0) ?? '';
+final phoneMatch = RegExp(r'(09\d{8}|2519\d{8}|07\d{8}|2517\d{8})').firstMatch(cleanedNoSpace);
+final phone9 = phoneMatch != null ? _to9Digits(phoneMatch.group(0)!) : '';
 int addrStartIdx = -1;
 for (int i = 0; i < lines.length; i++) {
 if (lines[i].toUpperCase().contains('ADDRESS') || lines[i].contains('አድራሻ')) {
@@ -364,7 +370,7 @@ if (up.contains('FIN') || up.contains('PHONE') || up.contains('NATIONAL') || up.
 continue;
 }
 final noSpace = l.replaceAll(RegExp(r'[\s-]'), '');
-if (noSpace.startsWith('09') || noSpace.startsWith('07') || noSpace.startsWith('+251') || noSpace.length >= 12) {
+if (noSpace.startsWith('09') || noSpace.startsWith('07') || noSpace.startsWith('251') || noSpace.length >= 12) {
 continue;
 }
 if (RegExp(r'[\u1200-\u137F]').hasMatch(l)) {
@@ -373,7 +379,7 @@ amAddr.add(l.trim());
 enAddr.add(l.trim());
 }
 }
-if (phone.isEmpty && enAddr.isEmpty && amAddr.isEmpty) {
+if (phone9.isEmpty && enAddr.isEmpty && amAddr.isEmpty) {
 return false;
 }
 final cEn = enAddr.isNotEmpty ? enAddr[0] : '';
@@ -384,12 +390,12 @@ final scAm = amAddr.length > 1 ? amAddr[1] : _enToAmharic(scEn);
 final wAm = amAddr.length > 2 ? amAddr[2] : _enToAmharic(wEn);
 setState(() {
 if (isMember) {
-_phoneCtrl.text = phone;
+_phoneCtrl.text = phone9;
 _cityAm.text = cAm; _cityEn.text = cEn;
 _subCityAm.text = scAm; _subCityEn.text = scEn;
 _woredaAm.text = wAm; _woredaEn.text = wEn;
 } else {
-_bphoneCtrl.text = phone;
+_bphoneCtrl.text = phone9;
 _bcityAm.text = cAm; _bcityEn.text = cEn;
 _bsubCityAm.text = scAm; _bsubCityEn.text = scEn;
 _bworedaAm.text = wAm; _bworedaEn.text = wEn;
@@ -493,13 +499,15 @@ if (mounted) setState(() => _isScanning = false);
 }
 }
 }
-Widget _lockedBox(TextEditingController ctrl, String label) {
+Widget _lockedBox(TextEditingController ctrl, String label, {bool isPhone9 = false}) {
 return TextFormField(
 controller: ctrl,
 readOnly: true,
 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
 decoration: InputDecoration(
 labelText: label,
+prefixText: isPhone9 ? '+251 ' : null,
+prefixStyle: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fontSize: 12),
 labelStyle: const TextStyle(fontSize: 11, color: Colors.white70),
 filled: true,
 fillColor: const Color(0xFF0D1117),
@@ -508,7 +516,11 @@ contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade800)),
 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
 ),
-validator: (v) => (v == null || v.trim().isEmpty) ? 'እባክዎ ያሟሉ' : null,
+validator: (v) {
+if (v == null || v.trim().isEmpty) return 'እባክዎ ያሟሉ';
+if (isPhone9 && _to9Digits(v).length != 9) return '9 አሃዝ ስልክ ያስፈልጋል';
+return null;
+},
 );
 }
 Widget _faydaUploadRow({
@@ -646,7 +658,7 @@ _lockedBox(ageCtrl, 'ዕድሜ / Age (ከትውልድ ቀን የተሰላ)'),
 const SizedBox(height: 8),
 Row(children: [Expanded(child: _lockedBox(sexAm, 'ጾታ (አማርኛ)')), const SizedBox(width: 8), Expanded(child: _lockedBox(sexEn, 'Sex (English)'))]),
 const SizedBox(height: 8),
-_lockedBox(phoneCtrl, 'ስልክ ቁጥር / Phone Number'),
+_lockedBox(phoneCtrl, 'ስልክ ቁጥር (9 አሃዝ ብቻ)', isPhone9: true),
 const SizedBox(height: 6),
 Row(children: [Expanded(child: _lockedBox(cityAm, 'ከተማ (አማርኛ)')), const SizedBox(width: 8), Expanded(child: _lockedBox(cityEn, 'City (EN)'))]),
 const SizedBox(height: 6),
@@ -667,15 +679,17 @@ _showAlert('እባክዎ የአባል ፋይዳ፣ የወራሽ ፋይዳ እና
 return;
 }
 final provider = context.read();
-final newId = 'MS-${(provider.members.length + 1).toString().padLeft(4, '0')}';
+final newSavingId = provider.nextSavingId();
+final newLoanId = provider.nextLoanId();
 final fullName = '${_fNameAm.text} ${_mNameAm.text} ${_lNameAm.text}'.trim();
 final member = MemberModel(
-id: newId,
+id: newSavingId,
+loanAccountId: newLoanId,
 firstNameAm: _fNameAm.text, fatherNameAm: _mNameAm.text, grandFatherNameAm: _lNameAm.text,
 firstNameEn: _fNameEn.text, fatherNameEn: _mNameEn.text, grandFatherNameEn: _lNameEn.text,
 dobEthiopian: _dobEt.text, dobGregorian: _dobGr.text, age: int.tryParse(_ageCtrl.text) ?? 18,
 genderAm: _sexAm.text, genderEn: _sexEn.text, faydaFan: _fanCtrl.text, photoPath: _memberPhotoPath,
-phone: _phoneCtrl.text, cityAm: _cityAm.text, cityEn: _cityEn.text,
+phone: _to9Digits(_phoneCtrl.text), cityAm: _cityAm.text, cityEn: _cityEn.text,
 subCityAm: _subCityAm.text, subCityEn: _subCityEn.text, woredaAm: _woredaAm.text, woredaEn: _woredaEn.text,
 occupation: _selectedOccupation!,
 pin: _pinCtrl.text.trim(),
@@ -684,13 +698,13 @@ benFirstNameAm: _bfNameAm.text, benFatherNameAm: _bmNameAm.text, benGrandFatherN
 benFirstNameEn: _bfNameEn.text, benFatherNameEn: _bmNameEn.text, benGrandFatherNameEn: _blNameEn.text,
 benDobEthiopian: _bdobEt.text, benDobGregorian: _bdobGr.text, benAge: int.tryParse(_bageCtrl.text) ?? 18,
 benGenderAm: _bsexAm.text, benGenderEn: _bsexEn.text, benFaydaFan: _bfanCtrl.text, benPhotoPath: _benPhotoPath,
-benPhone: _bphoneCtrl.text, benCityAm: _bcityAm.text, benCityEn: _bcityEn.text,
+benPhone: _to9Digits(_bphoneCtrl.text), benCityAm: _bcityAm.text, benCityEn: _bcityEn.text,
 benSubCityAm: _bsubCityAm.text, benSubCityEn: _bsubCityEn.text, benWoredaAm: _bworedaAm.text, benWoredaEn: _bworedaEn.text,
 benRelationship: _selectedRelation!,
 );
 final payment = PaymentRequestModel(
 id: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
-memberId: newId,
+memberId: newSavingId,
 memberName: fullName,
 type: _selectedPayType,
 amount: double.tryParse(_grossAmountCtrl.text) ?? 0.0,
@@ -704,7 +718,9 @@ isApproved: false,
 provider.registerMember(member);
 provider.submitPayment(payment);
 Navigator.pop(context);
-ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ምዝገባ እና ክፍያ ተልኳል! መለያዎ: $newId')));
+ScaffoldMessenger.of(context).showSnackBar(
+SnackBar(content: Text('ምዝገባ ተልኳል! ቁጠባ: $newSavingId | ብድር: $newLoanId')),
+);
 }
 @override
 Widget build(BuildContext context) {
@@ -728,8 +744,10 @@ body: _isScanning
 ? const Center(child: CircularProgressIndicator(color: Color(0xFFE5B822)))
 : Form(
 key: _formKey,
-child: ListView(
+child: SingleChildScrollView(
 padding: const EdgeInsets.all(12),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.stretch,
 children: [
 _buildFaydaSection(
 title: 'ሀ. የአባል መረጃ (ከፋይዳ ካርድ)', isMember: true,
@@ -746,6 +764,7 @@ decoration: BoxDecoration(color: const Color(0xFF161B22), borderRadius: BorderRa
 child: Column(
 children: [
 DropdownButtonFormField(
+isExpanded: true,
 dropdownColor: const Color(0xFF161B22),
 style: const TextStyle(color: Colors.white, fontSize: 13),
 value: _selectedOccupation,
@@ -778,6 +797,7 @@ margin: const EdgeInsets.only(bottom: 16),
 padding: const EdgeInsets.all(14),
 decoration: BoxDecoration(color: const Color(0xFF161B22), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.grey.shade800)),
 child: DropdownButtonFormField(
+isExpanded: true,
 dropdownColor: const Color(0xFF161B22),
 style: const TextStyle(color: Colors.white, fontSize: 13),
 value: _selectedRelation,
@@ -797,14 +817,11 @@ crossAxisAlignment: CrossAxisAlignment.start,
 children: [
 const Text('ሐ. የክፍያ ደረሰኝ (ፎቶ ወይም PDF)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822))),
 const SizedBox(height: 10),
-SizedBox(
-width: double.infinity,
-child: ElevatedButton.icon(
+ElevatedButton.icon(
 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
 onPressed: _pickPaymentReceipt,
 icon: const Icon(Icons.upload_file),
 label: Text(_receiptFileName == null ? 'የክፍያ ደረሰኝ (ፎቶ ወይም PDF) አስገባ' : 'ተጭኗል: $_receiptFileName (ቀይር)'),
-),
 ),
 const SizedBox(height: 10),
 Row(children: [Expanded(child: _lockedBox(_payDateCtrl, 'የተከፈለበት ቀን (Date)')), const SizedBox(width: 6), Expanded(child: _lockedBox(_receiptNoCtrl, 'የደረሰኝ ቁጥር (Ref No)'))]),
@@ -827,8 +844,8 @@ child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit
 ],
 ),
 ),
+),
 );
 }
 }
-
 
