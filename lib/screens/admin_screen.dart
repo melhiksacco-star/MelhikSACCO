@@ -249,7 +249,7 @@ label: Text(uploadLabel, style: const TextStyle(fontSize: 12)),
 Widget build(BuildContext context) {
 final provider = context.watch();
 final isAm = provider.isAmharic;
-final pendingMembers = provider.members.where((m) => !m.isApproved).toList();
+final pendingMembersCount = provider.members.where((m) => !m.isApproved).length;
 final pendingPayments = provider.paymentRequests.where((p) => !p.isApproved).toList();
 final pendingLoans = provider.loanRequests.where((l) => !l.isApproved).toList();
 return DefaultTabController(
@@ -284,7 +284,7 @@ labelColor: const Color(0xFFE5B822),
 unselectedLabelColor: Colors.white70,
 tabs: [
 Tab(text: isAm ? 'ገቢና ወጪ መቆጣጠሪያ' : 'Income & Expense Ledger'),
-Tab(text: '${isAm ? "አባላት" : "Members"} (${pendingMembers.length})'),
+Tab(text: '${isAm ? "አባላት መዝገብ" : "Members"} (${provider.members.length}${pendingMembersCount > 0 ? " | +$pendingMembersCount" : ""})'),
 Tab(text: '${isAm ? "ክፍያዎች" : "Payments"} (${pendingPayments.length})'),
 Tab(text: '${isAm ? "ብድር" : "Loans"} (${pendingLoans.length})'),
 Tab(text: isAm ? 'የወጪ መዝገብ' : 'Expenses'),
@@ -295,68 +295,11 @@ Tab(text: isAm ? 'Excel / XLSM' : 'Excel / XLSM'),
 ),
 body: TabBarView(
 children: [
+// 1. ገቢና ወጪ መቆጣጠሪያ
 _FinancialLedgerTab(provider: provider, isAm: isAm),
-pendingMembers.isEmpty
-? const Center(child: Text('ማጽደቅ የሚጠብቅ አዲስ አባል የለም', style: TextStyle(color: Colors.white70)))
-: ListView.builder(
-padding: const EdgeInsets.all(10),
-itemCount: pendingMembers.length,
-itemBuilder: (BuildContext ctx, int i) {
-final m = pendingMembers[i];
-return Card(
-color: const Color(0xFF161B22),
-margin: const EdgeInsets.only(bottom: 10),
-child: Padding(
-padding: const EdgeInsets.all(12),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Row(
-children: [
-GestureDetector(
-onTap: () => _showImageDialog(context, m.fullNameAm, m.photoPath),
-child: CircleAvatar(
-radius: 26,
-backgroundImage: m.photoPath != null ? FileImage(File(m.photoPath!)) : null,
-child: m.photoPath == null ? const Icon(Icons.person) : null,
-),
-),
-const SizedBox(width: 10),
-Expanded(
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text('${m.fullNameAm} (${m.id})', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-Text('የብድር መለያ: ${m.loanAccountId}', style: const TextStyle(fontSize: 11.5, color: Color(0xFFE5B822))),
-Text('FAN: ${m.faydaFan} | ስልክ: +251 ${m.phone}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
-],
-),
-),
-],
-),
-const Divider(color: Colors.white24),
-Text('አድራሻ: ${m.fullAddressAm} | ጾታ: ${m.genderAm} | ዕድሜ: ${m.age}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
-Text('ወራሽ: ${m.benFullNameAm} (${m.benRelationship}) - +251 ${m.benPhone}', style: const TextStyle(fontSize: 12, color: Color(0xFFE5B822))),
-const SizedBox(height: 8),
-Row(
-mainAxisAlignment: MainAxisAlignment.end,
-children: [
-TextButton.icon(onPressed: () => _showImageDialog(context, 'የወራሽ ፎቶ', m.benPhotoPath), icon: const Icon(Icons.image, size: 16), label: const Text('የወራሽ ፎቶ')),
-const SizedBox(width: 8),
-ElevatedButton.icon(
-style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
-onPressed: () => provider.approveMember(m.id),
-icon: const Icon(Icons.check, size: 16),
-label: const Text('አባልነቱን አጽድቅ'),
-),
-],
-),
-],
-),
-),
-);
-},
-),
+// 2. የአባላት ሙሉ መረጃ መመልከቻ፣ ማጽደቂያ እና ማስተካከያ
+_MembersDirectoryTab(provider: provider, isAm: isAm, onShowImage: (t, p) => _showImageDialog(context, t, p)),
+// 3. ክፍያዎች ማጽደቂያ
 pendingPayments.isEmpty
 ? const Center(child: Text('ማጽደቅ የሚጠብቅ ክፍያ የለም', style: TextStyle(color: Colors.white70)))
 : ListView.builder(
@@ -398,6 +341,7 @@ label: const Text('ክፍያውን አጽድቅ'),
 );
 },
 ),
+// 4. ብድር ማጽደቂያ
 pendingLoans.isEmpty
 ? const Center(child: Text('ማጽደቅ የሚጠብቅ ብድር የለም', style: TextStyle(color: Colors.white70)))
 : ListView.builder(
@@ -427,18 +371,13 @@ child: Text(guarantorApproved ? 'አጽድቅ' : 'ዋስ አላጸደቀም', st
 );
 },
 ),
-Scaffold(
-backgroundColor: const Color(0xFF0D1117),
-floatingActionButton: FloatingActionButton.extended(
-backgroundColor: const Color(0xFF0F6B4B),
-onPressed: () => _showAddExpenseDialog(context, provider),
-icon: const Icon(Icons.add, color: Color(0xFFE5B822)),
-label: const Text('ወጪ መዝግብ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-),
-body: provider.expenses.isEmpty
+// 5. የወጪ መዝገብ
+Stack(
+children: [
+provider.expenses.isEmpty
 ? const Center(child: Text('የተመዘገበ ወጪ የለም', style: TextStyle(color: Colors.white70)))
 : ListView.builder(
-padding: const EdgeInsets.all(10),
+padding: const EdgeInsets.fromLTRB(10, 10, 10, 80),
 itemCount: provider.expenses.length,
 itemBuilder: (BuildContext ctx, int i) {
 final e = provider.expenses[i];
@@ -455,7 +394,19 @@ trailing: Text('${FormatUtils.money(e.amount)} ETB', style: const TextStyle(font
 );
 },
 ),
+Positioned(
+right: 16,
+bottom: 16,
+child: FloatingActionButton.extended(
+backgroundColor: const Color(0xFF0F6B4B),
+onPressed: () => _showAddExpenseDialog(context, provider),
+icon: const Icon(Icons.add, color: Color(0xFFE5B822)),
+label: const Text('ወጪ መዝግብ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
 ),
+),
+],
+),
+// 6. ስለ ማኅበሩ ዋና ዋና ርዕሶች
 ListView.builder(
 padding: const EdgeInsets.all(12),
 itemCount: provider.policyDocs.length,
@@ -470,6 +421,7 @@ onUploadTap: () => _pickAndSaveFile(context, provider, doc.key, false),
 );
 },
 ),
+// 7. Excel / XLSM
 ListView.builder(
 padding: const EdgeInsets.all(12),
 itemCount: provider.excelDocs.length,
@@ -487,6 +439,348 @@ onUploadTap: () => _pickAndSaveFile(context, provider, doc.key, true),
 ],
 ),
 ),
+);
+}
+}
+class _MembersDirectoryTab extends StatefulWidget {
+final SaccoProvider provider;
+final bool isAm;
+final void Function(String title, String? path) onShowImage;
+const _MembersDirectoryTab({required this.provider, required this.isAm, required this.onShowImage});
+@override
+State<_MembersDirectoryTab> createState() => _MembersDirectoryTabState();
+}
+class _MembersDirectoryTabState extends State<_MembersDirectoryTab> {
+final _searchCtrl = TextEditingController();
+bool _showOnlyPending = false;
+void _openMemberFullDetailsAndEdit(BuildContext context, MemberModel m) {
+final fAmCtrl = TextEditingController(text: m.firstNameAm);
+final mAmCtrl = TextEditingController(text: m.fatherNameAm);
+final lAmCtrl = TextEditingController(text: m.grandFatherNameAm);
+final fEnCtrl = TextEditingController(text: m.firstNameEn);
+final mEnCtrl = TextEditingController(text: m.fatherNameEn);
+final lEnCtrl = TextEditingController(text: m.grandFatherNameEn);
+final phoneCtrl = TextEditingController(text: m.phone);
+final cityAmCtrl = TextEditingController(text: m.cityAm);
+final subCityAmCtrl = TextEditingController(text: m.subCityAm);
+final woredaAmCtrl = TextEditingController(text: m.woredaAm);
+final occCtrl = TextEditingController(text: m.occupation);
+final pinCtrl = TextEditingController(text: m.pin);
+final benNameAmCtrl = TextEditingController(text: m.benFirstNameAm);
+final benFatherAmCtrl = TextEditingController(text: m.benFatherNameAm);
+final benGrandAmCtrl = TextEditingController(text: m.benGrandFatherNameAm);
+final benPhoneCtrl = TextEditingController(text: m.benPhone);
+final benRelCtrl = TextEditingController(text: m.benRelationship);
+final savingsCtrl = TextEditingController(text: m.savings.toStringAsFixed(2));
+final sharesCtrl = TextEditingController(text: m.sharesCount.toString());
+final loanTakenCtrl = TextEditingController(text: m.loanTaken.toStringAsFixed(2));
+final loanPaidCtrl = TextEditingController(text: m.loanPaid.toStringAsFixed(2));
+final divCtrl = TextEditingController(text: m.dividend.toStringAsFixed(2));
+bool isAdminRole = m.isAdmin;
+bool isApprovedStatus = m.isApproved;
+bool isEditing = false;
+showDialog(
+context: context,
+builder: (BuildContext ctx) => StatefulBuilder(
+builder: (BuildContext ctx, StateSetter setDlgState) {
+Widget fieldBox(String label, TextEditingController ctrl, {bool isNum = false}) {
+return Padding(
+padding: const EdgeInsets.only(bottom: 8),
+child: TextField(
+controller: ctrl,
+readOnly: !isEditing,
+keyboardType: isNum ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+style: TextStyle(color: isEditing ? Colors.white : Colors.white70, fontSize: 12.5),
+decoration: InputDecoration(
+labelText: label,
+labelStyle: const TextStyle(color: Color(0xFFE5B822), fontSize: 11),
+filled: true,
+fillColor: isEditing ? const Color(0xFF0D1117) : const Color(0xFF161B22),
+contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+),
+),
+);
+}
+return AlertDialog(
+backgroundColor: const Color(0xFF161B22),
+title: Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Expanded(
+child: Text(
+'${m.fullNameAm}\n(${m.id})',
+style: const TextStyle(color: Color(0xFFE5B822), fontSize: 14, fontWeight: FontWeight.bold),
+),
+),
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(
+backgroundColor: isEditing ? Colors.orange.shade800 : const Color(0xFF0F6B4B),
+foregroundColor: Colors.white,
+padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+),
+onPressed: () => setDlgState(() => isEditing = !isEditing),
+icon: Icon(isEditing ? Icons.lock_open : Icons.edit, size: 15),
+label: Text(isEditing ? 'በማስተካከል ላይ' : 'አስተካክል (Edit)', style: const TextStyle(fontSize: 11.5)),
+),
+],
+),
+content: SizedBox(
+width: double.maxFinite,
+height: 440,
+child: SingleChildScrollView(
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Row(
+mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+children: [
+GestureDetector(
+onTap: () => widget.onShowImage('የአባል ፎቶ', m.photoPath),
+child: Column(
+children: [
+CircleAvatar(
+radius: 28,
+backgroundImage: m.photoPath != null ? FileImage(File(m.photoPath!)) : null,
+child: m.photoPath == null ? const Icon(Icons.person) : null,
+),
+const SizedBox(height: 4),
+const Text('የአባል ፎቶ', style: TextStyle(color: Colors.white60, fontSize: 10)),
+],
+),
+),
+GestureDetector(
+onTap: () => widget.onShowImage('የወራሽ ፎቶ', m.benPhotoPath),
+child: Column(
+children: [
+CircleAvatar(
+radius: 28,
+backgroundImage: m.benPhotoPath != null ? FileImage(File(m.benPhotoPath!)) : null,
+child: m.benPhotoPath == null ? const Icon(Icons.person_outline) : null,
+),
+const SizedBox(height: 4),
+const Text('የወራሽ ፎቶ', style: TextStyle(color: Colors.white60, fontSize: 10)),
+],
+),
+),
+],
+),
+const Divider(color: Colors.white24),
+const Text('1. የአባል መሰረታዊ መረጃ', style: TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fontSize: 12.5)),
+const SizedBox(height: 6),
+Text('የብድር መለያ: ${m.loanAccountId} | FAN: ${m.faydaFan}', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
+Text('የትውልድ ቀን: ${m.dobEthiopian} (EC) / ${m.dobGregorian} (GC) | ዕድሜ: ${m.age} | ጾታ: ${m.genderAm}',
+style: const TextStyle(color: Colors.white60, fontSize: 11)),
+const SizedBox(height: 8),
+Row(children: [Expanded(child: fieldBox('ስም (አማ)', fAmCtrl)), const SizedBox(width: 6), Expanded(child: fieldBox('First Name', fEnCtrl))]),
+Row(children: [Expanded(child: fieldBox('የአባት ስም (አማ)', mAmCtrl)), const SizedBox(width: 6), Expanded(child: fieldBox('Father Name', mEnCtrl))]),
+Row(children: [Expanded(child: fieldBox('የአያት ስም (አማ)', lAmCtrl)), const SizedBox(width: 6), Expanded(child: fieldBox('Grandfather', lEnCtrl))]),
+Row(children: [Expanded(child: fieldBox('ስልክ (9 አሃዝ)', phoneCtrl, isNum: true)), const SizedBox(width: 6), Expanded(child: fieldBox('PIN (4 አሃዝ)', pinCtrl, isNum: true))]),
+Row(children: [
+Expanded(child: fieldBox('ከተማ', cityAmCtrl)),
+const SizedBox(width: 6),
+Expanded(child: fieldBox('ክ/ከተማ', subCityAmCtrl)),
+const SizedBox(width: 6),
+Expanded(child: fieldBox('ወረዳ', woredaAmCtrl)),
+]),
+fieldBox('የሥራ ዘርፍ (Occupation)', occCtrl),
+const Divider(color: Colors.white24),
+const Text('2. የሂሳብና ፋይናንስ መረጃ (ETB)', style: TextStyle(color: Color(0xFF3FB950), fontWeight: FontWeight.bold, fontSize: 12.5)),
+const SizedBox(height: 6),
+Row(children: [Expanded(child: fieldBox('ጠቅላላ ቁጠባ (Savings)', savingsCtrl, isNum: true)), const SizedBox(width: 6), Expanded(child: fieldBox('የዕጣ ብዛት (Shares)', sharesCtrl, isNum: true))]),
+Row(children: [Expanded(child: fieldBox('የተወሰደ ብድር (Loan Taken)', loanTakenCtrl, isNum: true)), const SizedBox(width: 6), Expanded(child: fieldBox('የተከፈለ ብድር (Loan Paid)', loanPaidCtrl, isNum: true))]),
+fieldBox('የትርፍ ክፍፍል (Dividend ETB)', divCtrl, isNum: true),
+const Divider(color: Colors.white24),
+const Text('3. የወራሽ መረጃ (Beneficiary)', style: TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fontSize: 12.5)),
+const SizedBox(height: 6),
+Row(children: [
+Expanded(child: fieldBox('የወራሽ ስም', benNameAmCtrl)),
+const SizedBox(width: 6),
+Expanded(child: fieldBox('የአባት ስም', benFatherAmCtrl)),
+const SizedBox(width: 6),
+Expanded(child: fieldBox('የአያት ስም', benGrandAmCtrl)),
+]),
+Row(children: [Expanded(child: fieldBox('የወራሽ ስልክ', benPhoneCtrl, isNum: true)), const SizedBox(width: 6), Expanded(child: fieldBox('ዝምድና', benRelCtrl))]),
+const Divider(color: Colors.white24),
+SwitchListTile(
+contentPadding: EdgeInsets.zero,
+activeColor: const Color(0xFF3FB950),
+title: const Text('አባልነቱ የጸደቀ (Approved)', style: TextStyle(color: Colors.white, fontSize: 12.5)),
+value: isApprovedStatus,
+onChanged: isEditing ? (v) => setDlgState(() => isApprovedStatus = v) : null,
+),
+SwitchListTile(
+contentPadding: EdgeInsets.zero,
+activeColor: const Color(0xFFE5B822),
+title: const Text('የአስተዳዳሪነት ፈቃድ (Admin Access)', style: TextStyle(color: Colors.white, fontSize: 12.5)),
+value: isAdminRole,
+onChanged: isEditing && !m.isSuperAdmin ? (v) => setDlgState(() => isAdminRole = v) : null,
+),
+],
+),
+),
+),
+actions: [
+TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('ዝጋ', style: TextStyle(color: Colors.white70))),
+if (isEditing)
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
+onPressed: () async {
+m.firstNameAm = fAmCtrl.text.trim();
+m.fatherNameAm = mAmCtrl.text.trim();
+m.grandFatherNameAm = lAmCtrl.text.trim();
+m.firstNameEn = fEnCtrl.text.trim();
+m.fatherNameEn = mEnCtrl.text.trim();
+m.grandFatherNameEn = lEnCtrl.text.trim();
+m.phone = phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+m.cityAm = cityAmCtrl.text.trim();
+m.subCityAm = subCityAmCtrl.text.trim();
+m.woredaAm = woredaAmCtrl.text.trim();
+m.occupation = occCtrl.text.trim();
+if (pinCtrl.text.trim().length == 4) m.pin = pinCtrl.text.trim();
+m.savings = double.tryParse(savingsCtrl.text.replaceAll(',', '').trim()) ?? m.savings;
+m.sharesCount = int.tryParse(sharesCtrl.text.trim()) ?? m.sharesCount;
+m.loanTaken = double.tryParse(loanTakenCtrl.text.replaceAll(',', '').trim()) ?? m.loanTaken;
+m.loanPaid = double.tryParse(loanPaidCtrl.text.replaceAll(',', '').trim()) ?? m.loanPaid;
+m.dividend = double.tryParse(divCtrl.text.replaceAll(',', '').trim()) ?? m.dividend;
+m.benFirstNameAm = benNameAmCtrl.text.trim();
+m.benFatherNameAm = benFatherAmCtrl.text.trim();
+m.benGrandFatherNameAm = benGrandAmCtrl.text.trim();
+m.benPhone = benPhoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+m.benRelationship = benRelCtrl.text.trim();
+m.isApproved = isApprovedStatus;
+m.isAdmin = isAdminRole;
+await widget.provider.updateMember(m);
+if (!ctx.mounted) return;
+Navigator.of(ctx).pop();
+ScaffoldMessenger.of(context).showSnackBar(
+SnackBar(content: Text('የ${m.fullNameAm} (${m.id}) መረጃ ተሻሽሏል!'), backgroundColor: const Color(0xFF0F6B4B)),
+);
+},
+icon: const Icon(Icons.save, size: 16),
+label: const Text('አስቀምጥ (Save)'),
+),
+],
+);
+},
+),
+);
+}
+@override
+Widget build(BuildContext context) {
+final q = _searchCtrl.text.trim().toLowerCase();
+final filtered = widget.provider.members.where((m) {
+if (_showOnlyPending && m.isApproved) return false;
+if (q.isEmpty) return true;
+return m.id.toLowerCase().contains(q) ||
+m.loanAccountId.toLowerCase().contains(q) ||
+m.fullNameAm.toLowerCase().contains(q) ||
+m.fullNameEn.toLowerCase().contains(q) ||
+m.phone.contains(q);
+}).toList();
+return Column(
+children: [
+Padding(
+padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+child: Row(
+children: [
+Expanded(
+child: TextField(
+controller: _searchCtrl,
+style: const TextStyle(color: Colors.white, fontSize: 13),
+onChanged: (String _) => setState(() {}),
+decoration: InputDecoration(
+hintText: widget.isAm ? 'በስም፣ መለያ (MLK/...) ወይም ስልክ ይፈልጉ...' : 'Search by Name, ID or Phone...',
+hintStyle: const TextStyle(color: Colors.white54, fontSize: 12),
+prefixIcon: const Icon(Icons.search, color: Color(0xFFE5B822), size: 20),
+filled: true,
+fillColor: const Color(0xFF161B22),
+contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+),
+),
+),
+const SizedBox(width: 8),
+FilterChip(
+label: Text(widget.isAm ? 'ያልጸደቁ' : 'Pending', style: const TextStyle(color: Colors.white, fontSize: 11.5)),
+selected: _showOnlyPending,
+selectedColor: const Color(0xFF0F6B4B),
+onSelected: (v) => setState(() => _showOnlyPending = v),
+),
+],
+),
+),
+Expanded(
+child: filtered.isEmpty
+? const Center(child: Text('ምንም አባል አልተገኘም', style: TextStyle(color: Colors.white70)))
+: ListView.builder(
+padding: const EdgeInsets.all(10),
+itemCount: filtered.length,
+itemBuilder: (BuildContext ctx, int i) {
+final m = filtered[i];
+return Card(
+color: const Color(0xFF161B22),
+margin: const EdgeInsets.only(bottom: 10),
+child: Padding(
+padding: const EdgeInsets.all(12),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Row(
+children: [
+GestureDetector(
+onTap: () => widget.onShowImage(m.fullNameAm, m.photoPath),
+child: CircleAvatar(
+radius: 24,
+backgroundImage: m.photoPath != null ? FileImage(File(m.photoPath!)) : null,
+child: m.photoPath == null ? const Icon(Icons.person) : null,
+),
+),
+const SizedBox(width: 10),
+Expanded(
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text('${m.fullNameAm} (${m.id})', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13.5)),
+Text('ብድር: ${m.loanAccountId} | ስልክ: +251 ${m.phone}', style: const TextStyle(fontSize: 11.5, color: Color(0xFFE5B822))),
+Text(
+'ቁጠባ: ${FormatUtils.money(m.savings)} ETB | ዕጣ: ${m.sharesCount} | ቀሪ ብድር: ${FormatUtils.money(m.remainingLoan)}',
+style: const TextStyle(fontSize: 11.5, color: Color(0xFF3FB950)),
+),
+],
+),
+),
+],
+),
+const Divider(color: Colors.white24),
+Row(
+mainAxisAlignment: MainAxisAlignment.end,
+children: [
+if (!m.isApproved) ...[
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: Colors.white),
+onPressed: () => widget.provider.approveMember(m.id),
+icon: const Icon(Icons.check, size: 15),
+label: const Text('አጽድቅ', style: TextStyle(fontSize: 11.5)),
+),
+const SizedBox(width: 8),
+],
+OutlinedButton.icon(
+style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFE5B822), side: const BorderSide(color: Color(0xFFE5B822))),
+onPressed: () => _openMemberFullDetailsAndEdit(context, m),
+icon: const Icon(Icons.visibility, size: 15),
+label: const Text('ሙሉ መረጃ እይ / አስተካክል', style: TextStyle(fontSize: 11.5)),
+),
+],
+),
+],
+),
+),
+);
+},
+),
+),
+],
 );
 }
 }
@@ -642,4 +936,5 @@ Text(val, style: TextStyle(color: valColor, fontWeight: FontWeight.bold, fontSiz
 );
 }
 }
+
 
