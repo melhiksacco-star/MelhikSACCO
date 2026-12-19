@@ -347,7 +347,8 @@ if (key == 'xl_dividend' && val > 0) members[mIdx].dividend = val;
 }
 }
 }
-uploadedExcelTables[key] = tableRows.map((r) => List.from(r)).toList();
+        uploadedExcelTables[key] = tableRows.map((r) => List<String>.from(r)).toList();
+
 } catch (_) {}
 await saveData();
 }
