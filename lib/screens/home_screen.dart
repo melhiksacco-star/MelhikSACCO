@@ -192,3 +192,191 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                     return;
                   }
+Provider.of(context, listen: false).submitPayment(PaymentRequestModel(
+id: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
+memberId: user.id,
+memberName: user.fullNameAm.isNotEmpty ? user.fullNameAm : user.fullNameEn,
+type: selectedType,
+amount: double.tryParse(grossCtrl.text) ?? net,
+bankServiceCharge: double.tryParse(chargeCtrl.text) ?? 0.0,
+netAmount: net,
+receiptNo: refCtrl.text,
+paymentDate: dateCtrl.text,
+receiptImagePath: receiptPath,
+isApproved: false,
+));
+Navigator.of(ctx).pop();
+ScaffoldMessenger.of(context).showSnackBar(
+SnackBar(content: Text(isAm ? 'ክፍያው ለአስተዳዳሪ ማረጋገጫ ተልኳል!' : 'Payment sent for admin approval!')),
+);
+},
+child: Text(isAm ? 'ላክ (Submit)' : 'Submit'),
+),
+],
+);
+},
+),
+);
+}
+@override
+Widget build(BuildContext context) {
+final provider = Provider.of(context);
+final user = provider.currentUser;
+final isAm = provider.isAmharic;
+if (user == null) {
+return const LoginScreen();
+}
+return Scaffold(
+backgroundColor: const Color(0xFF0D1117),
+appBar: AppBar(
+backgroundColor: const Color(0xFF161B22),
+foregroundColor: const Color(0xFFE5B822),
+title: const Text('መልሕቅ|MELHIK'),
+actions: [
+TextButton.icon(
+onPressed: provider.toggleLanguage,
+icon: const Icon(Icons.language, color: Color(0xFFE5B822), size: 18),
+label: Text(isAm ? 'EN' : 'አማ', style: const TextStyle(color: Colors.white, fontSize: 12)),
+),
+if (user.isAdmin)
+IconButton(
+icon: const Icon(Icons.admin_panel_settings),
+tooltip: 'Admin',
+onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (BuildContext ctx) => const AdminScreen())),
+),
+IconButton(
+icon: const Icon(Icons.logout),
+onPressed: () {
+provider.logout();
+Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (BuildContext ctx) => const LoginScreen()), (route) => false);
+},
+),
+],
+),
+body: SingleChildScrollView(
+padding: const EdgeInsets.all(14),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.stretch,
+children: [
+MemberHeaderBanner(member: user),
+const SizedBox(height: 10),
+Container(
+padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(12),
+border: Border.all(color: const Color(0xFFE5B822).withValues(alpha: 0.45)),
+),
+child: Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(isAm ? 'የቁጠባ መለያ' : 'Saving Account ID', style: const TextStyle(color: Colors.white54, fontSize: 10.5)),
+Text(user.id, style: const TextStyle(color: Color(0xFF3FB950), fontWeight: FontWeight.bold, fontSize: 13)),
+],
+),
+Column(
+crossAxisAlignment: CrossAxisAlignment.end,
+children: [
+Text(isAm ? 'የብድር መለያ' : 'Loan Account ID', style: const TextStyle(color: Colors.white54, fontSize: 10.5)),
+Text(user.loanAccountId, style: const TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold, fontSize: 13)),
+],
+),
+],
+),
+),
+const SizedBox(height: 14),
+Row(
+children: [
+Expanded(child: _statCard(isAm ? 'ጠቅላላ ቁጠባ' : 'Total Savings', '${FormatUtils.money(user.savings)} ETB', Icons.savings, const Color(0xFF3FB950))),
+const SizedBox(width: 10),
+Expanded(child: _statCard(isAm ? 'የዕጣ ድርሻ (${user.sharesCount})' : 'Shares (${user.sharesCount})', '${FormatUtils.money(user.shareValue)} ETB', Icons.pie_chart, const Color(0xFFE5B822))),
+],
+),
+const SizedBox(height: 10),
+Row(
+children: [
+Expanded(child: _statCard(isAm ? 'የብድር አቅም (3x)' : 'Loan Capacity (3x)', '${FormatUtils.money(user.loanCapacity3x)} ETB', Icons.account_balance, Colors.tealAccent)),
+const SizedBox(width: 10),
+Expanded(child: _statCard(isAm ? 'ቀሪ ብድር' : 'Remaining Loan', '${FormatUtils.money(user.remainingLoan)} ETB', Icons.money_off, Colors.orangeAccent)),
+],
+),
+const SizedBox(height: 16),
+ElevatedButton.icon(
+style: ElevatedButton.styleFrom(
+backgroundColor: const Color(0xFF0F6B4B),
+foregroundColor: const Color(0xFFE5B822),
+side: const BorderSide(color: Color(0xFFE5B822), width: 1.2),
+padding: const EdgeInsets.symmetric(vertical: 14),
+shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+),
+onPressed: () => _openPaymentDialog(context, user, isAm),
+icon: const Icon(Icons.upload_file),
+label: Text(
+isAm ? 'የቁጠባ / ዕጣ / ብድር መመለሻ ደረሰኝ አስገባ' : 'Submit Saving / Share / Loan Receipt',
+style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+),
+),
+const SizedBox(height: 18),
+Text(
+isAm ? 'የማኅበሩ አጠቃላይ መረጃ' : 'Society Financial Overview',
+style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822)),
+),
+const SizedBox(height: 8),
+Container(
+padding: const EdgeInsets.all(14),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(12),
+border: Border.all(color: Colors.grey.shade800),
+),
+child: Column(
+children: [
+_rowItem(isAm ? 'አጠቃላይ የማኅበሩ ቁጠባ:' : 'Total Society Savings:', '${FormatUtils.money(provider.totalSocietySavings)} ETB'),
+_rowItem(isAm ? 'አጠቃላይ የማኅበሩ ዕጣ:' : 'Total Society Shares:', '${FormatUtils.money(provider.totalSocietyShares)} ETB'),
+_rowItem(isAm ? 'አጠቃላይ ወጪ:' : 'Total Expenses:', '${FormatUtils.money(provider.totalSocietyExpenses)} ETB'),
+_rowItem(isAm ? 'ጠቅላላ የተጣራ ካፒታል:' : 'Net Capital:', '${FormatUtils.money(provider.totalSocietyCapital)} ETB'),
+],
+),
+),
+],
+),
+),
+);
+}
+Widget _statCard(String title, String val, IconData icon, Color color) {
+return Container(
+padding: const EdgeInsets.all(12),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(12),
+border: Border.all(color: Colors.grey.shade800),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Icon(icon, color: color, size: 22),
+const SizedBox(height: 6),
+Text(title, style: const TextStyle(fontSize: 11, color: Colors.white60)),
+const SizedBox(height: 2),
+Text(val, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color)),
+],
+),
+);
+}
+Widget _rowItem(String k, String v) {
+return Padding(
+padding: const EdgeInsets.symmetric(vertical: 4),
+child: Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Text(k, style: const TextStyle(fontSize: 12.5, color: Colors.white70)),
+Text(v, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13)),
+],
+),
+);
+}
+}
+
