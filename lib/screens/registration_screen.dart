@@ -50,21 +50,31 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   String? _memberPhotoPath, _memberFrontPath, _memberBackPath;
   String? _benPhotoPath, _benFrontPath, _benBackPath;
   String? _receiptFilePath, _receiptFileName;
-  String? _selectedOccupation, _selectedRelation;
+  String? _selectedOccupation;
+  String? _selectedRelation;
   final String _selectedPayType = 'መመዝገቢያ እና ቁጠባ | Registration & Saving';
   bool _isScanning = false;
 
-  final List<String> _occupations = [
+  static const List<String> _occupations = [
     'የመንግስት ሰራተኛ | Government Employee',
     'የግል ድርጅት ሰራተኛ | Private Org Employee',
     'የግል ሥራ | Self-Employed',
   ];
 
-  final List<String> _relationships = [
-    'አባት | Father', 'እናት | Mother', 'አያት (ወንድ) | Grandfather', 'አያት (ሴት) | Grandmother',
-    'ልጅ (ወንድ) | Son', 'ልጅ (ሴት) | Daughter', 'የልጅ ልጅ | Grandchild',
-    'ባለቤት | Spouse', 'ወንድም | Brother', 'እህት | Sister',
-    'አጎት | Uncle', 'አክስት | Aunt', 'የወንድም/የእህት ልጅ | Nephew/Niece',
+  static const List<String> _relationships = [
+    'አባት | Father',
+    'እናት | Mother',
+    'አያት (ወንድ) | Grandfather',
+    'አያት (ሴት) | Grandmother',
+    'ልጅ (ወንድ) | Son',
+    'ልጅ (ሴት) | Daughter',
+    'የልጅ ልጅ | Grandchild',
+    'ባለቤት | Spouse',
+    'ወንድም | Brother',
+    'እህት | Sister',
+    'አጎት | Uncle',
+    'አክስት | Aunt',
+    'የወንድም/የእህት ልጅ | Nephew/Niece',
   ];
 
   String _to9Digits(String raw) {
@@ -81,7 +91,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         backgroundColor: const Color(0xFF161B22),
         title: const Text('ማሳሰቢያ / Notice', style: TextStyle(color: Color(0xFFE5B822), fontWeight: FontWeight.bold)),
         content: Text(msg, style: const TextStyle(color: Colors.white)),
-        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('እሺ / OK', style: TextStyle(color: Color(0xFFE5B822))))],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('እሺ / OK', style: TextStyle(color: Color(0xFFE5B822))),
+          ),
+        ],
       ),
     );
   }
@@ -97,7 +112,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         backgroundColor: const Color(0xFF161B22),
         title: Text(title, style: const TextStyle(color: Color(0xFFE5B822), fontSize: 15, fontWeight: FontWeight.bold)),
         content: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(path), fit: BoxFit.contain)),
-        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('ዝጋ / Close', style: TextStyle(color: Color(0xFFE5B822))))],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('ዝጋ / Close', style: TextStyle(color: Color(0xFFE5B822))),
+          ),
+        ],
       ),
     );
   }
@@ -106,25 +126,55 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     setState(() {
       if (isMember) {
         if (isFront) {
-          _memberFrontPath = null; _memberPhotoPath = null; _fanCtrl.clear();
-          _fNameAm.clear(); _mNameAm.clear(); _lNameAm.clear();
-          _fNameEn.clear(); _mNameEn.clear(); _lNameEn.clear();
-          _dobEt.clear(); _dobGr.clear(); _ageCtrl.clear();
-          _sexAm.clear(); _sexEn.clear();
+          _memberFrontPath = null;
+          _memberPhotoPath = null;
+          _fanCtrl.clear();
+          _fNameAm.clear();
+          _mNameAm.clear();
+          _lNameAm.clear();
+          _fNameEn.clear();
+          _mNameEn.clear();
+          _lNameEn.clear();
+          _dobEt.clear();
+          _dobGr.clear();
+          _ageCtrl.clear();
+          _sexAm.clear();
+          _sexEn.clear();
         } else {
-          _memberBackPath = null; _phoneCtrl.clear();
-          _cityAm.clear(); _cityEn.clear(); _subCityAm.clear(); _subCityEn.clear(); _woredaAm.clear(); _woredaEn.clear();
+          _memberBackPath = null;
+          _phoneCtrl.clear();
+          _cityAm.clear();
+          _cityEn.clear();
+          _subCityAm.clear();
+          _subCityEn.clear();
+          _woredaAm.clear();
+          _woredaEn.clear();
         }
       } else {
         if (isFront) {
-          _benFrontPath = null; _benPhotoPath = null; _bfanCtrl.clear();
-          _bfNameAm.clear(); _bmNameAm.clear(); _blNameAm.clear();
-          _bfNameEn.clear(); _bmNameEn.clear(); _blNameEn.clear();
-          _bdobEt.clear(); _bdobGr.clear(); _bageCtrl.clear();
-          _bsexAm.clear(); _bsexEn.clear();
+          _benFrontPath = null;
+          _benPhotoPath = null;
+          _bfanCtrl.clear();
+          _bfNameAm.clear();
+          _bmNameAm.clear();
+          _blNameAm.clear();
+          _bfNameEn.clear();
+          _bmNameEn.clear();
+          _blNameEn.clear();
+          _bdobEt.clear();
+          _bdobGr.clear();
+          _bageCtrl.clear();
+          _bsexAm.clear();
+          _bsexEn.clear();
         } else {
-          _benBackPath = null; _bphoneCtrl.clear();
-          _bcityAm.clear(); _bcityEn.clear(); _bsubCityAm.clear(); _bsubCityEn.clear(); _bworedaAm.clear(); _bworedaEn.clear();
+          _benBackPath = null;
+          _bphoneCtrl.clear();
+          _bcityAm.clear();
+          _bcityEn.clear();
+          _bsubCityAm.clear();
+          _bsubCityEn.clear();
+          _bworedaAm.clear();
+          _bworedaEn.clear();
         }
       }
     });
@@ -135,52 +185,103 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final clean = input.trim();
     final upper = clean.toUpperCase();
     const exactMap = {
-      'ADDIS ABABA': 'አዲስ አበባ', 'ADDIS ABEBA': 'አዲስ አበባ', 'LEMI KURA': 'ለሚ ኩራ',
-      'BOLE': 'ቦሌ', 'YEKA': 'የካ', 'ARADA': 'አራዳ', 'KIRKOS': 'ቂርቆስ', 'LIDETA': 'ልደታ',
-      'KOLFE KERANIO': 'ኮልፌ ቀራኒዮ', 'NIFAS SILK LAFTO': 'ንፋስ ስልክ ላፍቶ',
-      'AKAKI KALITI': 'አቃቂ ቃሊቲ', 'GULLELE': 'ጉለሌ', 'ADAMA': 'አዳማ', 'BAHIR DAR': 'ባህር ዳር',
-      'HAWASSA': 'ሀዋሳ', 'DIRE DAWA': 'ድሬ ዳዋ', 'MEKELLE': 'መቀሌ', 'GONDAR': 'ጎንደር', 'JIMMA': 'ጅማ',
+      'ADDIS ABABA': 'አዲስ አበባ',
+      'ADDIS ABEBA': 'አዲስ አበባ',
+      'LEMI KURA': 'ለሚ ኩራ',
+      'BOLE': 'ቦሌ',
+      'YEKA': 'የካ',
+      'ARADA': 'አራዳ',
+      'KIRKOS': 'ቂርቆስ',
+      'LIDETA': 'ልደታ',
+      'KOLFE KERANIO': 'ኮልፌ ቀራኒዮ',
+      'NIFAS SILK LAFTO': 'ንፋስ ስልክ ላፍቶ',
+      'AKAKI KALITI': 'አቃቂ ቃሊቲ',
+      'GULLELE': 'ጉለሌ',
+      'ADAMA': 'አዳማ',
+      'BAHIR DAR': 'ባህር ዳር',
+      'HAWASSA': 'ሀዋሳ',
+      'DIRE DAWA': 'ድሬ ዳዋ',
+      'MEKELLE': 'መቀሌ',
+      'GONDAR': 'ጎንደር',
+      'JIMMA': 'ጅማ',
     };
     if (exactMap.containsKey(upper)) return exactMap[upper]!;
     if (RegExp(r'^\d+$').hasMatch(clean)) return clean;
 
     const cons = <String, List<String>>{
-      'sh': ['ሸ', 'ሹ', 'ሺ', 'ሻ', 'ሼ', 'ሽ', 'ሾ'], 'ch': ['ቸ', 'ቹ', 'ቺ', 'ቻ', 'ቼ', 'ች', 'ቾ'],
-      'gn': ['ኘ', 'ኙ', 'ኚ', 'ኛ', 'ኜ', 'ኝ', 'ኞ'], 'ts': ['ጸ', 'ጹ', 'ጺ', 'ጻ', 'ጼ', 'ጽ', 'ጾ'],
-      'ph': ['ፈ', 'ፉ', 'ፊ', 'ፋ', 'ፌ', 'ፍ', 'ፎ'], 'h': ['ሀ', 'ሁ', 'ሂ', 'ሃ', 'ሄ', 'ህ', 'ሆ'],
-      'l': ['ለ', 'ሉ', 'ሊ', 'ላ', 'ሌ', 'ል', 'ሎ'], 'm': ['መ', 'ሙ', 'ሚ', 'ማ', 'ሜ', 'ም', 'ሞ'],
-      's': ['ሰ', 'ሱ', 'ሲ', 'ሳ', 'ሴ', 'ስ', 'ሶ'], 'r': ['ረ', 'ሩ', 'ሪ', 'ራ', 'ሬ', 'ር', 'ሮ'],
-      'q': ['ቀ', 'ቁ', 'ቂ', 'ቃ', 'ቄ', 'ቅ', 'ቆ'], 'k': ['ከ', 'ኩ', 'ኪ', 'ካ', 'ኬ', 'ክ', 'ኮ'],
-      'b': ['በ', 'ቡ', 'ቢ', 'ባ', 'ቤ', 'ብ', 'ቦ'], 'v': ['ቨ', 'ቩ', 'ቪ', 'ቫ', 'ቬ', 'ቭ', 'ቮ'],
-      't': ['ተ', 'ቱ', 'ቲ', 'ታ', 'ቴ', 'ት', 'ቶ'], 'n': ['ነ', 'ኑ', 'ኒ', 'ና', 'ኔ', 'ን', 'ኖ'],
-      'w': ['ወ', 'ዉ', 'ዊ', 'ዋ', 'ዌ', 'ው', 'ዎ'], 'z': ['ዘ', 'ዙ', 'ዚ', 'ዛ', 'ዜ', 'ዝ', 'ዞ'],
-      'y': ['የ', 'ዩ', 'ዪ', 'ያ', 'ዬ', 'ይ', 'ዮ'], 'd': ['ደ', 'ዱ', 'ዲ', 'ዳ', 'ዴ', 'ድ', 'ዶ'],
-      'j': ['ጀ', 'ጁ', 'ጂ', 'ጃ', 'ጄ', 'ጅ', 'ጆ'], 'g': ['ገ', 'ጉ', 'ጊ', 'ጋ', 'ጌ', 'ግ', 'ጎ'],
-      'f': ['ፈ', 'ፉ', 'ፊ', 'ፋ', 'ፌ', 'ፍ', 'ፎ'], 'p': ['ፐ', 'ፑ', 'ፒ', 'ፓ', 'ፔ', 'ፕ', 'ፖ'],
+      'sh': ['ሸ', 'ሹ', 'ሺ', 'ሻ', 'ሼ', 'ሽ', 'ሾ'],
+      'ch': ['ቸ', 'ቹ', 'ቺ', 'ቻ', 'ቼ', 'ች', 'ቾ'],
+      'gn': ['ኘ', 'ኙ', 'ኚ', 'ኛ', 'ኜ', 'ኝ', 'ኞ'],
+      'ts': ['ጸ', 'ጹ', 'ጺ', 'ጻ', 'ጼ', 'ጽ', 'ጾ'],
+      'ph': ['ፈ', 'ፉ', 'ፊ', 'ፋ', 'ፌ', 'ፍ', 'ፎ'],
+      'h': ['ሀ', 'ሁ', 'ሂ', 'ሃ', 'ሄ', 'ህ', 'ሆ'],
+      'l': ['ለ', 'ሉ', 'ሊ', 'ላ', 'ሌ', 'ል', 'ሎ'],
+      'm': ['መ', 'ሙ', 'ሚ', 'ማ', 'ሜ', 'ም', 'ሞ'],
+      's': ['ሰ', 'ሱ', 'ሲ', 'ሳ', 'ሴ', 'ስ', 'ሶ'],
+      'r': ['ረ', 'ሩ', 'ሪ', 'ራ', 'ሬ', 'ር', 'ሮ'],
+      'q': ['ቀ', 'ቁ', 'ቂ', 'ቃ', 'ቄ', 'ቅ', 'ቆ'],
+      'k': ['ከ', 'ኩ', 'ኪ', 'ካ', 'ኬ', 'ክ', 'ኮ'],
+      'b': ['በ', 'ቡ', 'ቢ', 'ባ', 'ቤ', 'ብ', 'ቦ'],
+      'v': ['ቨ', 'ቩ', 'ቪ', 'ቫ', 'ቬ', 'ቭ', 'ቮ'],
+      't': ['ተ', 'ቱ', 'ቲ', 'ታ', 'ቴ', 'ት', 'ቶ'],
+      'n': ['ነ', 'ኑ', 'ኒ', 'ና', 'ኔ', 'ን', 'ኖ'],
+      'w': ['ወ', 'ዉ', 'ዊ', 'ዋ', 'ዌ', 'ው', 'ዎ'],
+      'z': ['ዘ', 'ዙ', 'ዚ', 'ዛ', 'ዜ', 'ዝ', 'ዞ'],
+      'y': ['የ', 'ዩ', 'ዪ', 'ያ', 'ዬ', 'ይ', 'ዮ'],
+      'd': ['ደ', 'ዱ', 'ዲ', 'ዳ', 'ዴ', 'ድ', 'ዶ'],
+      'j': ['ጀ', 'ጁ', 'ጂ', 'ጃ', 'ጄ', 'ጅ', 'ጆ'],
+      'g': ['ገ', 'ጉ', 'ጊ', 'ጋ', 'ጌ', 'ግ', 'ጎ'],
+      'f': ['ፈ', 'ፉ', 'ፊ', 'ፋ', 'ፌ', 'ፍ', 'ፎ'],
+      'p': ['ፐ', 'ፑ', 'ፒ', 'ፓ', 'ፔ', 'ፕ', 'ፖ'],
     };
     const vowels = ['e', 'u', 'i', 'a', 'E', 'I', 'o'];
     final s = clean.toLowerCase();
     final sb = StringBuffer();
     int i = 0;
     while (i < s.length) {
-      if (s[i] == ' ') { sb.write(' '); i++; continue; }
+      if (s[i] == ' ') {
+        sb.write(' ');
+        i++;
+        continue;
+      }
       String? key;
-      if (i + 1 < s.length && cons.containsKey(s.substring(i, i + 2))) { key = s.substring(i, i + 2); i += 2; }
-      else if (cons.containsKey(s[i])) { key = s[i]; i += 1; }
+      if (i + 1 < s.length && cons.containsKey(s.substring(i, i + 2))) {
+        key = s.substring(i, i + 2);
+        i += 2;
+      } else if (cons.containsKey(s[i])) {
+        key = s[i];
+        i += 1;
+      }
       if (key != null) {
         int vIdx = 5;
         if (i < s.length) {
           final ch = s[i];
-          if (ch == 'e') { vIdx = 0; i++; } else if (ch == 'u') { vIdx = 1; i++; }
-          else if (ch == 'i') { vIdx = 2; i++; } else if (ch == 'a') { vIdx = 3; i++; }
-          else if (ch == 'o') { vIdx = 6; i++; }
+          if (ch == 'e') {
+            vIdx = 0;
+            i++;
+          } else if (ch == 'u') {
+            vIdx = 1;
+            i++;
+          } else if (ch == 'i') {
+            vIdx = 2;
+            i++;
+          } else if (ch == 'a') {
+            vIdx = 3;
+            i++;
+          } else if (ch == 'o') {
+            vIdx = 6;
+            i++;
+          }
         }
         sb.write(cons[key]![vIdx]);
       } else if (vowels.contains(s[i])) {
         const aVow = {'e': 'አ', 'u': 'ኡ', 'i': 'ኢ', 'a': 'ኣ', 'o': 'ኦ'};
         sb.write(aVow[s[i]] ?? 'አ');
         i++;
-      } else { sb.write(clean[i]); i++; }
+      } else {
+        sb.write(clean[i]);
+        i++;
+      }
     }
     return sb.toString();
   }
@@ -188,24 +289,24 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   Future<String> _autoCropFaydaPhoto(String imagePath) async {
     try {
       final bytes = await File(imagePath).readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes);
-      final frame = await codec.getNextFrame();
-      final srcImage = frame.image;
-      final w = srcImage.width.toDouble();
-      final h = srcImage.height.toDouble();
-      final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder);
-      const targetSize = 400.0;
-      canvas.drawImageRect(
-        srcImage,
-        Rect.fromLTWH(w * 0.04, h * 0.24, w * 0.27, h * 0.56),
-        const Rect.fromLTWH(0, 0, targetSize, targetSize),
-        Paint()..filterQuality = FilterQuality.high,
-      );
-      final croppedImg = await recorder.endRecording().toImage(targetSize.toInt(), targetSize.toInt());
-      final byteData = await croppedImg.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData != null) {
-        final dir = await getApplicationDocumentsDirectory();
+final codec = await ui.instantiateImageCodec(bytes);
+final frame = await codec.getNextFrame();
+final srcImage = frame.image;
+final w = srcImage.width.toDouble();
+final h = srcImage.height.toDouble();
+final recorder = ui.PictureRecorder();
+final canvas = Canvas(recorder);
+const targetSize = 400.0;
+canvas.drawImageRect(
+srcImage,
+Rect.fromLTWH(w * 0.04, h * 0.24, w * 0.27, h * 0.56),
+const Rect.fromLTWH(0, 0, targetSize, targetSize),
+Paint()..filterQuality = FilterQuality.high,
+);
+final croppedImg = await recorder.endRecording().toImage(targetSize.toInt(), targetSize.toInt());
+final byteData = await croppedImg.toByteData(format: ui.ImageByteFormat.png);
+if (byteData != null) {
+final dir = await getApplicationDocumentsDirectory();
 final outPath = '${dir.path}/fayda_auto_${DateTime.now().millisecondsSinceEpoch}.png';
 await File(outPath).writeAsBytes(byteData.buffer.asUint8List());
 return outPath;
@@ -316,8 +417,12 @@ return false;
 int y1 = int.tryParse(RegExp(r'(19\d{2}|20\d{2})').firstMatch(etDob)?.group(0) ?? '0') ?? 0;
 int y2 = int.tryParse(RegExp(r'(19\d{2}|20\d{2})').firstMatch(grDob)?.group(0) ?? '0') ?? 0;
 if (y1 > y2 && y2 > 0) {
-final tmp = etDob; etDob = grDob; grDob = tmp;
-final tmpY = y1; y1 = y2; y2 = tmpY;
+final tmp = etDob;
+etDob = grDob;
+grDob = tmp;
+final tmpY = y1;
+y1 = y2;
+y2 = tmpY;
 }
 int calcAge = y2 > 1900 ? (DateTime.now().year - y2) : (y1 > 1900 ? (DateTime.now().year - (y1 + 8)) : 0);
 bool isFemale = upperText.contains('FEMALE') || text.contains('ሴት');
@@ -325,9 +430,14 @@ String sAm = isFemale ? 'ሴት' : 'ወንድ', sEn = isFemale ? 'Female' : 'Mal
 final amNames = lines.where((l) => RegExp(r'^[\u1200-\u137F\s]+$').hasMatch(l) && l.trim().split(RegExp(r'\s+')).length >= 2).toList();
 final enNames = lines.where((l) {
 final up = l.toUpperCase();
-return RegExp(r'^[A-Za-z\s]+$').hasMatch(l) && l.trim().split(RegExp(r'\s+')).length >= 2 &&
-!up.contains('ETHIOPIA') && !up.contains('DIGITAL') && !up.contains('FULL NAME') &&
-!up.contains('DATE OF') && !up.contains('EXPIRY') && !up.contains('NATIONAL');
+return RegExp(r'^[A-Za-z\s]+$').hasMatch(l) &&
+l.trim().split(RegExp(r'\s+')).length >= 2 &&
+!up.contains('ETHIOPIA') &&
+!up.contains('DIGITAL') &&
+!up.contains('FULL NAME') &&
+!up.contains('DATE OF') &&
+!up.contains('EXPIRY') &&
+!up.contains('NATIONAL');
 }).toList();
 final List enP = enNames.isNotEmpty ? enNames.first.trim().split(RegExp(r'\s+')) : [];
 final List amP = amNames.isNotEmpty
@@ -336,16 +446,30 @@ final List amP = amNames.isNotEmpty
 setState(() {
 if (isMember) {
 _fanCtrl.text = fan;
-_fNameEn.text = enP.isNotEmpty ? enP[0] : ''; _mNameEn.text = enP.length > 1 ? enP[1] : ''; _lNameEn.text = enP.length > 2 ? enP[2] : '';
-_fNameAm.text = amP.isNotEmpty ? amP[0] : ''; _mNameAm.text = amP.length > 1 ? amP[1] : ''; _lNameAm.text = amP.length > 2 ? amP[2] : '';
-_dobEt.text = etDob; _dobGr.text = grDob; _ageCtrl.text = calcAge > 0 ? '$calcAge' : '';
-_sexAm.text = sAm; _sexEn.text = sEn;
+_fNameEn.text = enP.isNotEmpty ? enP[0] : '';
+_mNameEn.text = enP.length > 1 ? enP[1] : '';
+_lNameEn.text = enP.length > 2 ? enP[2] : '';
+_fNameAm.text = amP.isNotEmpty ? amP[0] : '';
+_mNameAm.text = amP.length > 1 ? amP[1] : '';
+_lNameAm.text = amP.length > 2 ? amP[2] : '';
+_dobEt.text = etDob;
+_dobGr.text = grDob;
+_ageCtrl.text = calcAge > 0 ? '$calcAge' : '';
+_sexAm.text = sAm;
+_sexEn.text = sEn;
 } else {
 _bfanCtrl.text = fan;
-_bfNameEn.text = enP.isNotEmpty ? enP[0] : ''; _bmNameEn.text = enP.length > 1 ? enP[1] : ''; _blNameEn.text = enP.length > 2 ? enP[2] : '';
-_bfNameAm.text = amP.isNotEmpty ? amP[0] : ''; _bmNameAm.text = amP.length > 1 ? amP[1] : ''; _blNameAm.text = amP.length > 2 ? amP[2] : '';
-_bdobEt.text = etDob; _bdobGr.text = grDob; _bageCtrl.text = calcAge > 0 ? '$calcAge' : '';
-_bsexAm.text = sAm; _bsexEn.text = sEn;
+_bfNameEn.text = enP.isNotEmpty ? enP[0] : '';
+_bmNameEn.text = enP.length > 1 ? enP[1] : '';
+_blNameEn.text = enP.length > 2 ? enP[2] : '';
+_bfNameAm.text = amP.isNotEmpty ? amP[0] : '';
+_bmNameAm.text = amP.length > 1 ? amP[1] : '';
+_blNameAm.text = amP.length > 2 ? amP[2] : '';
+_bdobEt.text = etDob;
+_bdobGr.text = grDob;
+_bageCtrl.text = calcAge > 0 ? '$calcAge' : '';
+_bsexAm.text = sAm;
+_bsexEn.text = sEn;
 }
 });
 return true;
@@ -391,14 +515,20 @@ final wAm = amAddr.length > 2 ? amAddr[2] : _enToAmharic(wEn);
 setState(() {
 if (isMember) {
 _phoneCtrl.text = phone9;
-_cityAm.text = cAm; _cityEn.text = cEn;
-_subCityAm.text = scAm; _subCityEn.text = scEn;
-_woredaAm.text = wAm; _woredaEn.text = wEn;
+_cityAm.text = cAm;
+_cityEn.text = cEn;
+_subCityAm.text = scAm;
+_subCityEn.text = scEn;
+_woredaAm.text = wAm;
+_woredaEn.text = wEn;
 } else {
 _bphoneCtrl.text = phone9;
-_bcityAm.text = cAm; _bcityEn.text = cEn;
-_bsubCityAm.text = scAm; _bsubCityEn.text = scEn;
-_bworedaAm.text = wAm; _bworedaEn.text = wEn;
+_bcityAm.text = cAm;
+_bcityEn.text = cEn;
+_bsubCityAm.text = scAm;
+_bsubCityEn.text = scEn;
+_bworedaAm.text = wAm;
+_bworedaEn.text = wEn;
 }
 });
 return true;
@@ -523,6 +653,65 @@ return null;
 },
 );
 }
+Widget _pickerTile({
+required String label,
+required String hint,
+required String? currentValue,
+required List items,
+required ValueChanged onSelected,
+}) {
+return InkWell(
+onTap: () {
+showModalBottomSheet(
+context: context,
+backgroundColor: const Color(0xFF161B22),
+builder: (BuildContext ctx) => SafeArea(
+child: ListView(
+shrinkWrap: true,
+children: items.map((item) {
+return ListTile(
+title: Text(item, style: const TextStyle(color: Colors.white, fontSize: 13.5)),
+trailing: currentValue == item ? const Icon(Icons.check, color: Color(0xFFE5B822)) : null,
+onTap: () {
+onSelected(item);
+Navigator.of(ctx).pop();
+},
+);
+}).toList(),
+),
+),
+);
+},
+child: Container(
+width: double.infinity,
+padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+decoration: BoxDecoration(
+color: const Color(0xFF0D1117),
+borderRadius: BorderRadius.circular(8),
+border: Border.all(color: currentValue != null ? const Color(0xFF0F6B4B) : Colors.grey.shade700),
+),
+child: Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Expanded(
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(label, style: const TextStyle(color: Color(0xFFE5B822), fontSize: 11)),
+const SizedBox(height: 3),
+Text(
+currentValue ?? hint,
+style: TextStyle(color: currentValue != null ? Colors.white : Colors.white60, fontSize: 13),
+),
+],
+),
+),
+const Icon(Icons.arrow_drop_down, color: Color(0xFFE5B822)),
+],
+),
+),
+);
+}
 Widget _faydaUploadRow({
 required String label,
 required IconData icon,
@@ -542,13 +731,12 @@ child: Row(
 children: [
 Expanded(
 child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
+crossAxisAlignment: CrossAxisAlignment.stretch,
 children: [
 ElevatedButton.icon(
 style: ElevatedButton.styleFrom(
 backgroundColor: const Color(0xFF0F6B4B),
 foregroundColor: Colors.white,
-minimumSize: const Size(double.infinity, 38),
 ),
 onPressed: onUploadOrReplace,
 icon: Icon(icon, size: 17, color: const Color(0xFFE5B822)),
@@ -599,21 +787,39 @@ Text('ካርድ ፎቶ', style: TextStyle(fontSize: 9, color: Colors.white54)),
 );
 }
 Widget _buildFaydaSection({
-required String title, required bool isMember,
-required String? photoPath, required String? frontCardPath, required String? backCardPath,
+required String title,
+required bool isMember,
+required String? photoPath,
+required String? frontCardPath,
+required String? backCardPath,
 required TextEditingController fanCtrl,
-required TextEditingController fAm, required TextEditingController mAm, required TextEditingController lAm,
-required TextEditingController fEn, required TextEditingController mEn, required TextEditingController lEn,
-required TextEditingController dobEt, required TextEditingController dobGr, required TextEditingController ageCtrl,
-required TextEditingController sexAm, required TextEditingController sexEn, required TextEditingController phoneCtrl,
-required TextEditingController cityAm, required TextEditingController cityEn,
-required TextEditingController subCityAm, required TextEditingController subCityEn,
-required TextEditingController woredaAm, required TextEditingController woredaEn,
+required TextEditingController fAm,
+required TextEditingController mAm,
+required TextEditingController lAm,
+required TextEditingController fEn,
+required TextEditingController mEn,
+required TextEditingController lEn,
+required TextEditingController dobEt,
+required TextEditingController dobGr,
+required TextEditingController ageCtrl,
+required TextEditingController sexAm,
+required TextEditingController sexEn,
+required TextEditingController phoneCtrl,
+required TextEditingController cityAm,
+required TextEditingController cityEn,
+required TextEditingController subCityAm,
+required TextEditingController subCityEn,
+required TextEditingController woredaAm,
+required TextEditingController woredaEn,
 }) {
 return Container(
 margin: const EdgeInsets.only(bottom: 16),
 padding: const EdgeInsets.all(14),
-decoration: BoxDecoration(color: const Color(0xFF161B22), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.grey.shade800)),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: Colors.grey.shade800),
+),
 child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
@@ -636,11 +842,22 @@ onDelete: () => _clearFaydaData(isMember: isMember, isFront: false),
 const SizedBox(height: 8),
 Center(
 child: Container(
-width: 90, height: 90,
-decoration: BoxDecoration(color: const Color(0xFF0D1117), border: Border.all(color: const Color(0xFFE5B822), width: 1.5), borderRadius: BorderRadius.circular(10)),
+width: 90,
+height: 90,
+decoration: BoxDecoration(
+color: const Color(0xFF0D1117),
+border: Border.all(color: const Color(0xFFE5B822), width: 1.5),
+borderRadius: BorderRadius.circular(10),
+),
 child: photoPath != null
 ? ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(photoPath), fit: BoxFit.cover))
-: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.person, size: 34, color: Color(0xFFE5B822)), Text('ጉርድ ፎቶ (Auto)', style: TextStyle(fontSize: 9, color: Colors.white70))]),
+: const Column(
+mainAxisAlignment: MainAxisAlignment.center,
+children: [
+Icon(Icons.person, size: 34, color: Color(0xFFE5B822)),
+Text('ጉርድ ፎቶ (Auto)', style: TextStyle(fontSize: 9, color: Colors.white70)),
+],
+),
 ),
 ),
 const SizedBox(height: 12),
@@ -674,6 +891,10 @@ if (!_formKey.currentState!.validate()) {
 _showAlert('ያልተሟሉ መረጃዎች አሉ። እባክዎ ሁሉንም ሳጥኖች አሟሉ!');
 return;
 }
+if (_selectedOccupation == null || _selectedRelation == null) {
+_showAlert('እባክዎ የሥራ ዘርፍ እና የወራሽ ዝምድና አይነት ይምረጡ!');
+return;
+}
 if (_memberPhotoPath == null || _benPhotoPath == null || _receiptFilePath == null) {
 _showAlert('እባክዎ የአባል ፋይዳ፣ የወራሽ ፋይዳ እና የክፍያ ደረሰኝ (ፎቶ ወይም PDF) መግባታቸውን ያረጋግጡ!');
 return;
@@ -685,21 +906,49 @@ final fullName = '${_fNameAm.text} ${_mNameAm.text} ${_lNameAm.text}'.trim();
 final member = MemberModel(
 id: newSavingId,
 loanAccountId: newLoanId,
-firstNameAm: _fNameAm.text, fatherNameAm: _mNameAm.text, grandFatherNameAm: _lNameAm.text,
-firstNameEn: _fNameEn.text, fatherNameEn: _mNameEn.text, grandFatherNameEn: _lNameEn.text,
-dobEthiopian: _dobEt.text, dobGregorian: _dobGr.text, age: int.tryParse(_ageCtrl.text) ?? 18,
-genderAm: _sexAm.text, genderEn: _sexEn.text, faydaFan: _fanCtrl.text, photoPath: _memberPhotoPath,
-phone: _to9Digits(_phoneCtrl.text), cityAm: _cityAm.text, cityEn: _cityEn.text,
-subCityAm: _subCityAm.text, subCityEn: _subCityEn.text, woredaAm: _woredaAm.text, woredaEn: _woredaEn.text,
+firstNameAm: _fNameAm.text,
+fatherNameAm: _mNameAm.text,
+grandFatherNameAm: _lNameAm.text,
+firstNameEn: _fNameEn.text,
+fatherNameEn: _mNameEn.text,
+grandFatherNameEn: _lNameEn.text,
+dobEthiopian: _dobEt.text,
+dobGregorian: _dobGr.text,
+age: int.tryParse(_ageCtrl.text) ?? 18,
+genderAm: _sexAm.text,
+genderEn: _sexEn.text,
+faydaFan: _fanCtrl.text,
+photoPath: _memberPhotoPath,
+phone: _to9Digits(_phoneCtrl.text),
+cityAm: _cityAm.text,
+cityEn: _cityEn.text,
+subCityAm: _subCityAm.text,
+subCityEn: _subCityEn.text,
+woredaAm: _woredaAm.text,
+woredaEn: _woredaEn.text,
 occupation: _selectedOccupation!,
 pin: _pinCtrl.text.trim(),
 isApproved: false,
-benFirstNameAm: _bfNameAm.text, benFatherNameAm: _bmNameAm.text, benGrandFatherNameAm: _blNameAm.text,
-benFirstNameEn: _bfNameEn.text, benFatherNameEn: _bmNameEn.text, benGrandFatherNameEn: _blNameEn.text,
-benDobEthiopian: _bdobEt.text, benDobGregorian: _bdobGr.text, benAge: int.tryParse(_bageCtrl.text) ?? 18,
-benGenderAm: _bsexAm.text, benGenderEn: _bsexEn.text, benFaydaFan: _bfanCtrl.text, benPhotoPath: _benPhotoPath,
-benPhone: _to9Digits(_bphoneCtrl.text), benCityAm: _bcityAm.text, benCityEn: _bcityEn.text,
-benSubCityAm: _bsubCityAm.text, benSubCityEn: _bsubCityEn.text, benWoredaAm: _bworedaAm.text, benWoredaEn: _bworedaEn.text,
+benFirstNameAm: _bfNameAm.text,
+benFatherNameAm: _bmNameAm.text,
+benGrandFatherNameAm: _blNameAm.text,
+benFirstNameEn: _bfNameEn.text,
+benFatherNameEn: _bmNameEn.text,
+benGrandFatherNameEn: _blNameEn.text,
+benDobEthiopian: _bdobEt.text,
+benDobGregorian: _bdobGr.text,
+benAge: int.tryParse(_bageCtrl.text) ?? 18,
+benGenderAm: _bsexAm.text,
+benGenderEn: _bsexEn.text,
+benFaydaFan: _bfanCtrl.text,
+benPhotoPath: _benPhotoPath,
+benPhone: _to9Digits(_bphoneCtrl.text),
+benCityAm: _bcityAm.text,
+benCityEn: _bcityEn.text,
+benSubCityAm: _bsubCityAm.text,
+benSubCityEn: _bsubCityEn.text,
+benWoredaAm: _bworedaAm.text,
+benWoredaEn: _bworedaEn.text,
 benRelationship: _selectedRelation!,
 );
 final payment = PaymentRequestModel(
@@ -740,80 +989,127 @@ label: Text(isAm ? 'EN' : 'አማ', style: const TextStyle(color: Colors.white, 
 ),
 ],
 ),
-body: _isScanning
+body: Container(
+color: const Color(0xFF0D1117),
+child: _isScanning
 ? const Center(child: CircularProgressIndicator(color: Color(0xFFE5B822)))
 : Form(
 key: _formKey,
-child: SingleChildScrollView(
+child: ListView(
 padding: const EdgeInsets.all(12),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.stretch,
 children: [
 _buildFaydaSection(
-title: 'ሀ. የአባል መረጃ (ከፋይዳ ካርድ)', isMember: true,
-photoPath: _memberPhotoPath, frontCardPath: _memberFrontPath, backCardPath: _memberBackPath,
+title: 'ሀ. የአባል መረጃ (ከፋይዳ ካርድ)',
+isMember: true,
+photoPath: _memberPhotoPath,
+frontCardPath: _memberFrontPath,
+backCardPath: _memberBackPath,
 fanCtrl: _fanCtrl,
-fAm: _fNameAm, mAm: _mNameAm, lAm: _lNameAm, fEn: _fNameEn, mEn: _mNameEn, lEn: _lNameEn,
-dobEt: _dobEt, dobGr: _dobGr, ageCtrl: _ageCtrl, sexAm: _sexAm, sexEn: _sexEn,
-phoneCtrl: _phoneCtrl, cityAm: _cityAm, cityEn: _cityEn, subCityAm: _subCityAm, subCityEn: _subCityEn, woredaAm: _woredaAm, woredaEn: _woredaEn,
+fAm: _fNameAm,
+mAm: _mNameAm,
+lAm: _lNameAm,
+fEn: _fNameEn,
+mEn: _mNameEn,
+lEn: _lNameEn,
+dobEt: _dobEt,
+dobGr: _dobGr,
+ageCtrl: _ageCtrl,
+sexAm: _sexAm,
+sexEn: _sexEn,
+phoneCtrl: _phoneCtrl,
+cityAm: _cityAm,
+cityEn: _cityEn,
+subCityAm: _subCityAm,
+subCityEn: _subCityEn,
+woredaAm: _woredaAm,
+woredaEn: _woredaEn,
 ),
 Container(
 margin: const EdgeInsets.only(bottom: 16),
 padding: const EdgeInsets.all(14),
-decoration: BoxDecoration(color: const Color(0xFF161B22), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.grey.shade800)),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: Colors.grey.shade800),
+),
 child: Column(
 children: [
-DropdownButtonFormField(
-isExpanded: true,
-dropdownColor: const Color(0xFF161B22),
-style: const TextStyle(color: Colors.white, fontSize: 13),
-value: _selectedOccupation,
-hint: const Text('ምረጡ... (የሥራ ዘርፍ)', style: TextStyle(color: Colors.white70)),
-items: _occupations.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
-onChanged: (v) => setState(() => _selectedOccupation = v),
-validator: (v) => v == null ? 'እባክዎ የሥራ ዘርፍ ይምረጡ' : null,
-decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'የሥራ ዘርፍ / Occupation', labelStyle: TextStyle(color: Color(0xFFE5B822))),
+_pickerTile(
+label: 'የሥራ ዘርፍ / Occupation',
+hint: 'ምረጡ... (የሥራ ዘርፍ)',
+currentValue: _selectedOccupation,
+items: _occupations,
+onSelected: (v) => setState(() => _selectedOccupation = v),
 ),
-const SizedBox(height: 10),
+const SizedBox(height: 12),
 TextFormField(
-controller: _pinCtrl, obscureText: true, keyboardType: TextInputType.number, maxLength: 4,
+controller: _pinCtrl,
+obscureText: true,
+keyboardType: TextInputType.number,
+maxLength: 4,
 style: const TextStyle(color: Colors.white),
-decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'የይለፍ ቃል (4 አሃዝ PIN)', labelStyle: TextStyle(color: Color(0xFFE5B822))),
+decoration: const InputDecoration(
+border: OutlineInputBorder(),
+labelText: 'የይለፍ ቃል (4 አሃዝ PIN)',
+labelStyle: TextStyle(color: Color(0xFFE5B822)),
+),
 validator: (v) => (v == null || v.length != 4) ? '4 አሃዝ PIN ያስገቡ' : null,
 ),
 ],
 ),
 ),
 _buildFaydaSection(
-title: 'ለ. የወራሽ መረጃ (ከወራሽ ፋይዳ ካርድ)', isMember: false,
-photoPath: _benPhotoPath, frontCardPath: _benFrontPath, backCardPath: _benBackPath,
+title: 'ለ. የወራሽ መረጃ (ከወራሽ ፋይዳ ካርድ)',
+isMember: false,
+photoPath: _benPhotoPath,
+frontCardPath: _benFrontPath,
+backCardPath: _benBackPath,
 fanCtrl: _bfanCtrl,
-fAm: _bfNameAm, mAm: _bmNameAm, lAm: _blNameAm, fEn: _bfNameEn, mEn: _bmNameEn, lEn: _blNameEn,
-dobEt: _bdobEt, dobGr: _bdobGr, ageCtrl: _bageCtrl, sexAm: _bsexAm, sexEn: _bsexEn,
-phoneCtrl: _bphoneCtrl, cityAm: _bcityAm, cityEn: _bcityEn, subCityAm: _bsubCityAm, subCityEn: _bsubCityEn, woredaAm: _bworedaAm, woredaEn: _bworedaEn,
+fAm: _bfNameAm,
+mAm: _bmNameAm,
+lAm: _blNameAm,
+fEn: _bfNameEn,
+mEn: _bmNameEn,
+lEn: _blNameEn,
+dobEt: _bdobEt,
+dobGr: _bdobGr,
+ageCtrl: _bageCtrl,
+sexAm: _bsexAm,
+sexEn: _bsexEn,
+phoneCtrl: _bphoneCtrl,
+cityAm: _bcityAm,
+cityEn: _bcityEn,
+subCityAm: _bsubCityAm,
+subCityEn: _bsubCityEn,
+woredaAm: _bworedaAm,
+woredaEn: _bworedaEn,
 ),
 Container(
 margin: const EdgeInsets.only(bottom: 16),
 padding: const EdgeInsets.all(14),
-decoration: BoxDecoration(color: const Color(0xFF161B22), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.grey.shade800)),
-child: DropdownButtonFormField(
-isExpanded: true,
-dropdownColor: const Color(0xFF161B22),
-style: const TextStyle(color: Colors.white, fontSize: 13),
-value: _selectedRelation,
-hint: const Text('የወራሽ ዝምድና አይነት ምረጡ...', style: TextStyle(color: Colors.white70)),
-items: _relationships.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
-onChanged: (v) => setState(() => _selectedRelation = v),
-validator: (v) => v == null ? 'እባክዎ የዝምድና አይነት ይምረጡ' : null,
-decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'የዝምድና አይነት / Relationship', labelStyle: TextStyle(color: Color(0xFFE5B822))),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: Colors.grey.shade800),
+),
+child: _pickerTile(
+label: 'የዝምድና አይነት / Relationship',
+hint: 'የወራሽ ዝምድና አይነት ምረጡ...',
+currentValue: _selectedRelation,
+items: _relationships,
+onSelected: (v) => setState(() => _selectedRelation = v),
 ),
 ),
 Container(
 margin: const EdgeInsets.only(bottom: 20),
 padding: const EdgeInsets.all(14),
-decoration: BoxDecoration(color: const Color(0xFF161B22), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.grey.shade800)),
+decoration: BoxDecoration(
+color: const Color(0xFF161B22),
+borderRadius: BorderRadius.circular(14),
+border: Border.all(color: Colors.grey.shade800),
+),
 child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
+crossAxisAlignment: CrossAxisAlignment.stretch,
 children: [
 const Text('ሐ. የክፍያ ደረሰኝ (ፎቶ ወይም PDF)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822))),
 const SizedBox(height: 10),
@@ -837,7 +1133,12 @@ Expanded(child: _lockedBox(_netAmountCtrl, 'የተጣራ ክፍያ (Net)')),
 ),
 ),
 ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F6B4B), foregroundColor: const Color(0xFFE5B822), side: const BorderSide(color: Color(0xFFE5B822), width: 1.2), padding: const EdgeInsets.symmetric(vertical: 14)),
+style: ElevatedButton.styleFrom(
+backgroundColor: const Color(0xFF0F6B4B),
+foregroundColor: const Color(0xFFE5B822),
+side: const BorderSide(color: Color(0xFFE5B822), width: 1.2),
+padding: const EdgeInsets.symmetric(vertical: 14),
+),
 onPressed: _submitRegistration,
 child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
 ),
@@ -848,5 +1149,4 @@ child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit
 );
 }
 }
-
 
