@@ -184,7 +184,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     if (input.trim().isEmpty) return '';
     final clean = input.trim();
     final upper = clean.toUpperCase();
-    const exactMap = {
+    const exactMap = <String, String>{
       'ADDIS ABABA': 'አዲስ አበባ',
       'ADDIS ABEBA': 'አዲስ አበባ',
       'LEMI KURA': 'ለሚ ኩራ',
@@ -234,7 +234,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       'f': ['ፈ', 'ፉ', 'ፊ', 'ፋ', 'ፌ', 'ፍ', 'ፎ'],
       'p': ['ፐ', 'ፑ', 'ፒ', 'ፓ', 'ፔ', 'ፕ', 'ፖ'],
     };
-    const vowels = ['e', 'u', 'i', 'a', 'E', 'I', 'o'];
+    const vowels = <String>['e', 'u', 'i', 'a', 'E', 'I', 'o'];
     final s = clean.toLowerCase();
     final sb = StringBuffer();
     int i = 0;
@@ -275,7 +275,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         }
         sb.write(cons[key]![vIdx]);
       } else if (vowels.contains(s[i])) {
-        const aVow = {'e': 'አ', 'u': 'ኡ', 'i': 'ኢ', 'a': 'ኣ', 'o': 'ኦ'};
+        const aVow = <String, String>{'e': 'አ', 'u': 'ኡ', 'i': 'ኢ', 'a': 'ኣ', 'o': 'ኦ'};
         sb.write(aVow[s[i]] ?? 'አ');
         i++;
       } else {
@@ -288,7 +288,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   Future<String> _autoCropFaydaPhoto(String imagePath) async {
     try {
-      final bytes = await File(imagePath).readAsBytes();
+final bytes = await File(imagePath).readAsBytes();
 final codec = await ui.instantiateImageCodec(bytes);
 final frame = await codec.getNextFrame();
 final srcImage = frame.image;
@@ -322,7 +322,7 @@ try {
 final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
 final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
 await recognizer.close();
-final lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
+final List lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
 final fullText = recognized.text;
 if (isFront) {
 final ok = _parseFrontFayda(lines, fullText, isMember);
@@ -389,7 +389,7 @@ for (int i = 0; i < lines.length; i++) {
 final up = lines[i].toUpperCase();
 if (up.contains('BIRTH') || up.contains('DOB') || lines[i].contains('ትውልድ')) {
 final combined = '${lines[i]} ${i + 1 < lines.length ? lines[i + 1] : ''}';
-final found = dateRegex.allMatches(combined).map((m) => m.group(0)!).toList();
+final List found = dateRegex.allMatches(combined).map((m) => m.group(0)!).toList();
 if (found.isNotEmpty) {
 etDob = found[0];
 grDob = found.length > 1 ? found[1] : found[0];
@@ -398,8 +398,8 @@ break;
 }
 }
 if (etDob.isEmpty) {
-final allDates = dateRegex.allMatches(text).map((m) => m.group(0)!).toList();
-final birthDates = allDates.where((d) {
+final List allDates = dateRegex.allMatches(text).map((m) => m.group(0)!).toList();
+final List birthDates = allDates.where((d) {
 final ym = RegExp(r'(19\d{2}|20\d{2})').firstMatch(d);
 if (ym == null) return false;
 final yr = int.parse(ym.group(0)!);
@@ -427,8 +427,8 @@ y2 = tmpY;
 int calcAge = y2 > 1900 ? (DateTime.now().year - y2) : (y1 > 1900 ? (DateTime.now().year - (y1 + 8)) : 0);
 bool isFemale = upperText.contains('FEMALE') || text.contains('ሴት');
 String sAm = isFemale ? 'ሴት' : 'ወንድ', sEn = isFemale ? 'Female' : 'Male';
-final amNames = lines.where((l) => RegExp(r'^[\u1200-\u137F\s]+$').hasMatch(l) && l.trim().split(RegExp(r'\s+')).length >= 2).toList();
-final enNames = lines.where((l) {
+final List amNames = lines.where((l) => RegExp(r'^[\u1200-\u137F\s]+$').hasMatch(l) && l.trim().split(RegExp(r'\s+')).length >= 2).toList();
+final List enNames = lines.where((l) {
 final up = l.toUpperCase();
 return RegExp(r'^[A-Za-z\s]+$').hasMatch(l) &&
 l.trim().split(RegExp(r'\s+')).length >= 2 &&
@@ -599,7 +599,7 @@ try {
 final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
 final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
 await recognizer.close();
-final lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
+final List lines = recognized.blocks.expand((b) => b.lines).map((l) => l.text.trim()).toList();
 _parseReceiptText(recognized.text, lines);
 } catch (e) {
 _showAlert('ደረሰኙን ማንበብ አልተቻለም: $e');
@@ -620,7 +620,7 @@ try {
 final bytes = await File(path).readAsBytes();
 final rawText = latin1.decode(bytes, allowInvalid: true);
 final readable = rawText.replaceAll(RegExp(r'[^\x20-\x7E\n]'), ' ');
-final lines = readable.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+final List lines = readable.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
 _parseReceiptText(readable, lines);
 } catch (e) {
 _showAlert('PDF ደረሰኙን ማንበብ አልተቻለም: $e');
@@ -1149,5 +1149,3 @@ child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit
 );
 }
 }
-
-
