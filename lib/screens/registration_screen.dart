@@ -899,7 +899,7 @@ if (_memberPhotoPath == null || _benPhotoPath == null || _receiptFilePath == nul
 _showAlert('እባክዎ የአባል ፋይዳ፣ የወራሽ ፋይዳ እና የክፍያ ደረሰኝ (ፎቶ ወይም PDF) መግባታቸውን ያረጋግጡ!');
 return;
 }
-final provider = context.read();
+final provider = Provider.of(context, listen: false);
 final newSavingId = provider.nextSavingId();
 final newLoanId = provider.nextLoanId();
 final fullName = '${_fNameAm.text} ${_mNameAm.text} ${_lNameAm.text}'.trim();
@@ -973,7 +973,7 @@ SnackBar(content: Text('ምዝገባ ተልኳል! ቁጠባ: $newSavingId | ብ
 }
 @override
 Widget build(BuildContext context) {
-final provider = context.watch();
+final provider = Provider.of(context);
 final isAm = provider.isAmharic;
 return Scaffold(
 backgroundColor: const Color(0xFF0D1117),
@@ -1149,4 +1149,5 @@ child: const Text('ምዝገባውንና ክፍያውን አጠናቅቅ (Submit
 );
 }
 }
+
 
