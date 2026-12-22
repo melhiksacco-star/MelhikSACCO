@@ -66,7 +66,11 @@ class _HomeScreenState extends State<HomeScreen> {
           Future<void> scanImageReceipt() async {
             final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
             if (picked == null) return;
-            setDlgState(() { scanning = true; receiptPath = picked.path; receiptName = picked.name; });
+            setDlgState(() {
+              scanning = true;
+              receiptPath = picked.path;
+              receiptName = picked.name;
+            });
             try {
               final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
               final recognized = await recognizer.processImage(InputImage.fromFilePath(picked.path));
@@ -81,7 +85,11 @@ class _HomeScreenState extends State<HomeScreen> {
           Future<void> scanPdfReceipt() async {
             final res = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
             if (res == null || res.files.single.path == null) return;
-            setDlgState(() { scanning = true; receiptPath = res.files.single.path!; receiptName = res.files.single.name; });
+            setDlgState(() {
+              scanning = true;
+              receiptPath = res.files.single.path!;
+              receiptName = res.files.single.name;
+            });
             try {
               final bytes = await File(receiptPath!).readAsBytes();
               final readable = latin1.decode(bytes, allowInvalid: true).replaceAll(RegExp(r'[^\x20-\x7E\n]'), ' ');
@@ -112,8 +120,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
           return AlertDialog(
             backgroundColor: const Color(0xFF161B22),
-            title: Text(isAm ? 'ክፍያ ማስገቢያ (ፎቶ ወይም PDF)' : 'Submit Payment (Image or PDF)',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822))),
+            title: Text(
+              isAm ? 'ክፍያ ማስገቢያ (ፎቶ ወይም PDF)' : 'Submit Payment (Image or PDF)',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE5B822)),
+            ),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -121,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   DropdownButtonFormField<String>(
                     dropdownColor: const Color(0xFF161B22),
                     style: const TextStyle(color: Colors.white, fontSize: 13),
-                                        value: selectedType,
+                    value: selectedType,
                     items: const [
                       DropdownMenuItem(value: 'ቁጠባ | Saving', child: Text('ቁጠባ | Saving')),
                       DropdownMenuItem(value: 'ዕጣ | Share', child: Text('ዕጣ | Share')),
@@ -181,10 +191,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       SnackBar(content: Text(isAm ? 'ያልተሟላ መረጃ አለ! እባክዎ ትክክለኛ ደረሰኝ ያስገቡ።' : 'Incomplete receipt data!')),
                     );
                     return;
-                  }
-                  context.read<SaccoProvider>().submitPayment(PaymentRequestModel(
-                        id: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
-                        memberId: user.id,
+     Provider.of(context, listen: false).submitPayment(PaymentRequestModel(
+id: 'PAY-${DateTime.now().millisecondsSinceEpoch}',
+memberId: user.id,
 memberName: user.fullNameAm.isNotEmpty ? user.fullNameAm : user.fullNameEn,
 type: selectedType,
 amount: double.tryParse(grossCtrl.text) ?? net,
@@ -210,7 +219,7 @@ child: Text(isAm ? 'ላክ (Submit)' : 'Submit'),
 }
 @override
 Widget build(BuildContext context) {
-final provider = context.watch();
+final provider = Provider.of(context);
 final user = provider.currentUser;
 final isAm = provider.isAmharic;
 if (user == null) {
@@ -369,5 +378,3 @@ Text(v, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white,
 );
 }
 }
-
-
